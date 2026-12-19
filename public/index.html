@@ -55,6 +55,12 @@ input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--em);outline:
 .kpi.pk{background:var(--pink);color:var(--pinkink)}.kpi.pk span{color:var(--pinkink)}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.card.pk{margin:14px 0;border-left:8px solid var(--kc)}
+.pkh{margin:0;color:var(--kc);color:color-mix(in srgb,var(--kc) 75%,var(--ink))}
+.card.pk .pkh{margin-bottom:6px}
+.pkd{margin:10px 0 16px;padding:8px 0 0;border-top:2px dashed var(--line)}
+.ptab thead th{background:color-mix(in srgb,var(--kc) 16%,transparent);border-bottom:2px solid var(--kc)}
+.ptab td:first-child{font-variant-numeric:normal}
 th{font-size:13px;text-align:left;color:var(--mute);font-weight:700;padding:8px 6px;border-bottom:2px solid var(--ink);white-space:nowrap}
 td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 td.n,th.n{text-align:right}
@@ -475,9 +481,10 @@ function buildPesananSheet(X, kat, rows) {
   ws['!cols'] = [{ wch: 3 }, { wch: 22 }, { wch: 42 }, { wch: 10 }, { wch: 12 }];
   return ws;
 }
+const KCOL = { AYAM: '#e8590c', TAHU: '#c99700', TEMPE: '#8d5524', BUAH: '#d6336c', SAYUR: '#2b8a3e', GROSERIS: '#1971c2', BERAS: '#7048e8', LAINNYA: '#5c677d' };
 const PERHARI = ['SAYUR', 'GROSERIS'];
 const katOf = c => (c && KAT.includes(c.kat) ? c.kat : katGuess(c ? c.n : ''));
-if (typeof module !== 'undefined' && module.exports) module.exports = { PERHARI, pesanItem, KAT, katGuess, katOf, spOf, hariPesan, buildPesananSheet, norm, score, matchItem, conv, parseSheet, parseWorkbook, parseDateText, buildSheet, buildRekap, totals, qjt, itemsFromBahan, periods, inferLibur, issues, invFormat, invNum, labelOf, hariOf, shortDate, iso, fromIso, qbOf };
+if (typeof module !== 'undefined' && module.exports) module.exports = { KCOL, PERHARI, pesanItem, KAT, katGuess, katOf, spOf, hariPesan, buildPesananSheet, norm, score, matchItem, conv, parseSheet, parseWorkbook, parseDateText, buildSheet, buildRekap, totals, qjt, itemsFromBahan, periods, inferLibur, issues, invFormat, invNum, labelOf, hariOf, shortDate, iso, fromIso, qbOf };
 
 </script>
 <script>
@@ -871,7 +878,7 @@ function vPesanan() {
   const chip = d => src[d] === 'po' ? '<span class="chip ok">dari PO</span>' : src[d] === 'menu' ? '<span class="chip cek">dari menu</span>' : '<span class="chip kosong">kosong</span>';
   const share = !!(navigator.canShare && window.File);
   const btns = (k, d) => `<div class="row"><button class="btn sm" data-a="pimg" data-k="${k}" data-d="${d || ''}">Unduh foto</button>${share ? `<button class="btn sm ghost" data-a="pshare" data-k="${k}" data-d="${d || ''}">Kirim</button>` : ''}</div>`;
-  const tbl = (R, hari) => `<div class="scroll"><table><thead><tr>${hari ? '<th>Tanggal order</th>' : '<th class="n">No</th>'}<th>Barang</th><th class="n">Qty</th><th>Satuan</th></tr></thead><tbody>${R.map((r, i) => `<tr><td${hari ? '' : ' class="n"'}>${hari ? esc(r.hari) : i + 1}</td><td>${esc(r.n)}</td><td class="n">${fmt(r.q)}</td><td>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>`;
+  const tbl = (R, hari) => `<div class="scroll"><table class="ptab"><thead><tr>${hari ? '<th>Tanggal order</th>' : '<th class="n">No</th>'}<th>Barang</th><th class="n">Qty</th><th>Satuan</th></tr></thead><tbody>${R.map((r, i) => `<tr><td${hari ? '' : ' class="n"'}>${hari ? esc(r.hari) : i + 1}</td><td>${esc(r.n)}</td><td class="n">${fmt(r.q)}</td><td>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>`;
   let h = `<h2>Pesanan</h2><p class="lead">Foto pesanan per pemasok untuk minggu Senin–Jumat. Langsung tersedia begitu menu diupload, tidak perlu menunggu PO. Sayur dan groseris dibuat satu foto per hari. Tahu dan tempe dipesan H-1 (menu Senin dipesan hari Minggu); yang lain dipesan di hari menu. Kalau PO hari itu sudah dibuat, qty memakai qty beli di PO.</p>
   <div class="row"><label class="f" style="min-width:240px">Minggu<select class="in" data-a="pweek">${W.map(w => { const d = weekDates(w); return `<option value="${w}" ${w === S.pweek ? 'selected' : ''}>${esc(shortDate(d[0]))} sd ${esc(shortDate(d[4]))}</option>`; }).join('')}</select></label></div>
   <p class="muted">${dates.map(d => `${esc(hariPesan(d).split(',')[0])} ${chip(d)}`).join(' &nbsp; ')}</p>`;
@@ -880,12 +887,12 @@ function vPesanan() {
   for (const k of ks) {
     const R = by[k];
     if (PERHARI.includes(k)) {
-      h += `<div class="card" style="margin:14px 0"><h3 style="margin:0 0 8px">${k}</h3>`;
+      h += `<div class="card pk" style="--kc:${KCOL[k]}"><h3 class="pkh">${k}</h3>`;
       for (const d of dates) { const D = R.filter(r => r.date === d); if (!D.length) continue;
-        h += `<div style="margin:10px 0 16px"><div class="row" style="justify-content:space-between"><b>Order ${esc(hariPesan(d))} <small class="muted">(${D.length} barang)</small></b>${btns(k, d)}</div>${tbl(D, false)}</div>`; }
+        h += `<div class="pkd"><div class="row" style="justify-content:space-between"><b>Order ${esc(hariPesan(d))} <small class="muted">(${D.length} barang)</small></b>${btns(k, d)}</div>${tbl(D, false)}</div>`; }
       h += `</div>`;
     } else {
-      h += `<div class="card" style="margin:14px 0"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${k} <small class="muted">(${R.length} baris)</small></h3>${btns(k, '')}</div>${tbl(R, true)}</div>`;
+      h += `<div class="card pk" style="--kc:${KCOL[k]}"><div class="row" style="justify-content:space-between"><h3 class="pkh">${k} <small class="muted">(${R.length} baris)</small></h3>${btns(k, '')}</div>${tbl(R, true)}</div>`;
     }
   }
   return h;
@@ -904,10 +911,10 @@ function pesananCanvas(k, d) {
   const tw = w.reduce((a, b) => a + b, 0), W = Math.max(tw + mx * 2, 420), top = sub ? 104 : 76, H = top + rh * (body.length + 1) + mx;
   cv.width = W * sc; cv.height = H * sc; c.scale(sc, sc);
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#111'; c.textBaseline = 'middle'; c.textAlign = 'center';
-  c.font = `bold 24px ${F}`; c.fillText('PESANAN ' + k, W / 2, 36);
+  const kc = KCOL[k] || '#333'; c.fillStyle = kc; c.fillRect(0, 0, W, 8); c.font = `bold 24px ${F}`; c.fillText('PESANAN ' + k, W / 2, 38); c.fillStyle = '#111';
   if (sub) { c.font = `bold 17px ${F}`; c.fillText(sub, W / 2, 68); }
   const x0 = (W - tw) / 2; c.lineWidth = 1; c.strokeStyle = '#333';
-  c.fillStyle = '#e8e8e8'; c.fillRect(x0, top, tw, rh);
+  c.fillStyle = kc; c.globalAlpha = .18; c.fillRect(x0, top, tw, rh); c.globalAlpha = 1;
   const row = (cells, y, bold) => { let x = x0; cells.forEach((t, j) => { c.fillStyle = '#111'; c.font = (bold ? 'bold ' : '') + `15px ${F}`;
     const num = !bold && (j === 2 || (j === 0 && !hari)); c.textAlign = bold ? 'center' : num ? 'right' : 'left';
     c.fillText(t, bold ? x + w[j] / 2 : num ? x + w[j] - pad : x + pad, y + rh / 2 + 1); c.strokeRect(x + .5, y + .5, w[j], rh); x += w[j]; }); };

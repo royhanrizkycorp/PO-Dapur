@@ -182,6 +182,7 @@
     root.querySelectorAll('table').forEach(t => {
       const hr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; if (!hr) return;
       const heads = []; [...hr.cells].forEach(c => { for (let i = 0; i < (c.colSpan || 1); i++) heads.push(c.textContent.trim()); });
+      t.classList.toggle('pd-keep', heads.length <= 4 && !t.querySelector('input,select,textarea'));
       [...t.tBodies].forEach(b => [...b.rows].forEach(r => { let i = 0; [...r.cells].forEach(c => { if (!c.hasAttribute('data-l')) c.setAttribute('data-l', c.colSpan > 1 ? '' : (heads[i] || '')); i += c.colSpan || 1; }); }));
       if (t.tFoot) [...t.tFoot.rows].forEach(r => { let i = 0; [...r.cells].forEach(c => { if (!c.hasAttribute('data-l')) c.setAttribute('data-l', c.colSpan > 1 ? '' : (heads[i] || '')); i += c.colSpan || 1; }); });
     });
@@ -201,6 +202,11 @@
       box.querySelector('#pd-out').addEventListener('click', logout);
       if (installEvt && !standalone()) box.querySelector('#pd-install').classList.remove('hide');
     }
+    /* menu bawah di HP: ikon + nama pendek */
+    const IC = { menu: 'M4 5h16M4 12h16M4 19h10', po: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7', tagihan: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', pesanan: 'M3 7h13v10H3zM16 10h3l2 3v4h-5M7 20a2 2 0 100-4 2 2 0 000 4M17 20a2 2 0 100-4 2 2 0 000 4', rekap: 'M4 20V10M10 20V4M16 20v-7M22 20H2', barang: 'M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10', lain: 'M5 12h.01M12 12h.01M19 12h.01' };
+    const SH = { rekap: 'Rekap', barang: 'Barang' };
+    document.querySelectorAll('#nav button[data-t]').forEach(b => { const k = b.dataset.t, full = b.textContent.trim();
+      b.innerHTML = `<svg class="pd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k] || IC.lain}"/></svg><span class="pd-full">${full}</span><span class="pd-short">${SH[k] || full}</span>`; });
     const app = document.getElementById('app');
     if (app) { let q = false; new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; labelTables(app); }); }).observe(app, { childList: true, subtree: true }); }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
