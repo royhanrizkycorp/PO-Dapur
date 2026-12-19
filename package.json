@@ -1,0 +1,6 @@
+{
+  "name": "po-dapur",
+  "private": true,
+  "type": "module",
+  "description": "PO Dapur versi web (Vercel + Supabase)"
+}
