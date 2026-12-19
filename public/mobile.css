@@ -1,7 +1,19 @@
+/* Cadangan warna untuk browser lama (misalnya Safari sebelum 17.5) yang belum mengenal light-dark() */
+@supports not (color: light-dark(#000, #fff)) {
+  :root{--bg:#fff;--ink:#0b0f0d;--mute:#5b6661;--line:#dfe5e2;--soft:#f4f7f5;--emd:#007a4e;--pink:#ffd6e0;--pinkink:#7a1030;--warn:#fff1c2;--bad:#c8102e;--blue:#1456c8;--okbg:#d7f5e7}
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]){--bg:#04140d;--ink:#eaf5ef;--mute:#9fb3a9;--line:#1f3a2d;--soft:#0a2118;--emd:#3fd69a;--pink:#5a2232;--pinkink:#ffd6e0;--warn:#4a3a05;--bad:#ff7d8f;--blue:#8db8ff;--okbg:#0d3a26} }
+  :root[data-theme=dark]{--bg:#04140d;--ink:#eaf5ef;--mute:#9fb3a9;--line:#1f3a2d;--soft:#0a2118;--emd:#3fd69a;--pink:#5a2232;--pinkink:#ffd6e0;--warn:#4a3a05;--bad:#ff7d8f;--blue:#8db8ff;--okbg:#0d3a26}
+  :root[data-theme=light]{--bg:#fff;--ink:#0b0f0d;--mute:#5b6661;--line:#dfe5e2;--soft:#f4f7f5;--emd:#007a4e;--pink:#ffd6e0;--pinkink:#7a1030;--warn:#fff1c2;--bad:#c8102e;--blue:#1456c8;--okbg:#d7f5e7}
+  .chip.ok{background:var(--okbg)}
+}
+
 /* Tambahan versi web: layar login, tombol header, dan tampilan HP */
-#pd-login{position:fixed;inset:0;z-index:100;background:var(--soft);display:grid;place-items:center;padding:20px}
-#pd-login .pd-card{width:min(380px,100%);background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px}
+#pd-login{position:fixed;inset:0;z-index:100;background:#f4f7f5;background:var(--soft);overflow-y:auto;display:grid;place-items:center;padding:20px}
+#pd-login .pd-card{margin:auto;box-shadow:0 8px 30px rgba(0,0,0,.18);width:min(380px,100%);background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px}
 #pd-login h2{margin:0}
+#pd-login input.in{border:2px solid #b9c4bf;border-color:var(--line);background:#fff;background:var(--bg);color:inherit}
+body.pd-locked{overflow:hidden}
+body.pd-locked header, body.pd-locked main{visibility:hidden}
 #pd-login img{border-radius:14px}
 .pd-mute{margin:0;color:var(--mute)}
 .pd-err{margin:0;color:var(--bad);font-weight:700;min-height:1.2em}

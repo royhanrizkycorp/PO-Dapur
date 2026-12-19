@@ -43,7 +43,7 @@
       });
     }
     el.querySelector('.pd-err').textContent = msg || '';
-    el.classList.remove('hide');
+    el.classList.remove('hide'); document.body.classList.add('pd-locked');
   }
 
   function signedIn(session) {
@@ -51,7 +51,7 @@
     uid = session.user.id; email = session.user.email || '';
     if (prev && prev !== uid) localStorage.removeItem(LOCAL_KEY); // data akun lain jangan ikut terunggah
     localStorage.setItem('po-dapur-uid', uid);
-    document.getElementById('pd-login')?.classList.add('hide');
+    document.getElementById('pd-login')?.classList.add('hide'); document.body.classList.remove('pd-locked');
     authedResolve();
   }
 
