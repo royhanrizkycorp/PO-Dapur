@@ -593,6 +593,7 @@ function vWiz() {
     return h;
   }
   if (W.step === 2) {
+    W.items.forEach(floorHj); // harga jual minimal = harga beli
     const flags = W.items.filter(i => i.how === 'baru' || i.how === 'kosong').length, cek = W.items.filter(i => i.how === 'cek').length;
     h += `<p class="lead">Kolom kiri dari menu. Kolom kanan nama barang di tagihan. Qty jual masuk tagihan ke dapur, qty beli untuk belanja Anda. Qty beli awalnya sama dengan qty jual, lalu bisa diubah sendiri dan tidak ikut berubah saat qty jual diubah. Qty sudah dikonversi ke kemasan (contoh: minyak liter ke @2L).</p>`;
     if (flags) h += `<div class="note p">${flags} bahan belum ada di list barang atau namanya kosong. Ketik nama barangnya dan isi harga, nanti otomatis masuk list barang.</div>`;
