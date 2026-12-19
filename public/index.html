@@ -857,7 +857,8 @@ function pesananData(mon) {
     for (const it of items) {
       if (!(it.n || '').trim() || !(it.q > 0)) continue;
       const c = find(it.n) || { n: it.n }, k = katOf(c);
-      (by[k] = by[k] || []).push({ date, hari: hariPesan(date), ...pesanItem(c, it.n, it.q) });
+      const ord = ['TAHU', 'TEMPE'].includes(k) ? (() => { const x = fromIso(date); x.setDate(x.getDate() - 1); return iso(x); })() : date;
+      (by[k] = by[k] || []).push({ date, hari: hariPesan(ord), ...pesanItem(c, it.n, it.q) });
     }
   }
   return { src, by };
@@ -870,8 +871,8 @@ function vPesanan() {
   const chip = d => src[d] === 'po' ? '<span class="chip ok">dari PO</span>' : src[d] === 'menu' ? '<span class="chip cek">dari menu</span>' : '<span class="chip kosong">kosong</span>';
   const share = !!(navigator.canShare && window.File);
   const btns = (k, d) => `<div class="row"><button class="btn sm" data-a="pimg" data-k="${k}" data-d="${d || ''}">Unduh foto</button>${share ? `<button class="btn sm ghost" data-a="pshare" data-k="${k}" data-d="${d || ''}">Kirim</button>` : ''}</div>`;
-  const tbl = (R, hari) => `<div class="scroll"><table><thead><tr>${hari ? '<th>Hari, tanggal</th>' : '<th class="n">No</th>'}<th>Barang</th><th class="n">Qty</th><th>Satuan</th></tr></thead><tbody>${R.map((r, i) => `<tr><td${hari ? '' : ' class="n"'}>${hari ? esc(r.hari) : i + 1}</td><td>${esc(r.n)}</td><td class="n">${fmt(r.q)}</td><td>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>`;
-  let h = `<h2>Pesanan</h2><p class="lead">Foto pesanan per pemasok untuk minggu Senin–Jumat. Sayur dan groseris dibuat satu foto per hari. Qty diambil dari qty beli di PO; hari yang belum diproses memakai hitungan dari menu.</p>
+  const tbl = (R, hari) => `<div class="scroll"><table><thead><tr>${hari ? '<th>Tanggal order</th>' : '<th class="n">No</th>'}<th>Barang</th><th class="n">Qty</th><th>Satuan</th></tr></thead><tbody>${R.map((r, i) => `<tr><td${hari ? '' : ' class="n"'}>${hari ? esc(r.hari) : i + 1}</td><td>${esc(r.n)}</td><td class="n">${fmt(r.q)}</td><td>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>`;
+  let h = `<h2>Pesanan</h2><p class="lead">Foto pesanan per pemasok untuk minggu Senin–Jumat. Langsung tersedia begitu menu diupload, tidak perlu menunggu PO. Sayur dan groseris dibuat satu foto per hari. Tahu dan tempe dipesan H-1 (menu Senin dipesan hari Minggu); yang lain dipesan di hari menu. Kalau PO hari itu sudah dibuat, qty memakai qty beli di PO.</p>
   <div class="row"><label class="f" style="min-width:240px">Minggu<select class="in" data-a="pweek">${W.map(w => { const d = weekDates(w); return `<option value="${w}" ${w === S.pweek ? 'selected' : ''}>${esc(shortDate(d[0]))} sd ${esc(shortDate(d[4]))}</option>`; }).join('')}</select></label></div>
   <p class="muted">${dates.map(d => `${esc(hariPesan(d).split(',')[0])} ${chip(d)}`).join(' &nbsp; ')}</p>`;
   const ks = KAT.filter(k => by[k]);
@@ -881,7 +882,7 @@ function vPesanan() {
     if (PERHARI.includes(k)) {
       h += `<div class="card" style="margin:14px 0"><h3 style="margin:0 0 8px">${k}</h3>`;
       for (const d of dates) { const D = R.filter(r => r.date === d); if (!D.length) continue;
-        h += `<div style="margin:10px 0 16px"><div class="row" style="justify-content:space-between"><b>${esc(hariPesan(d))} <small class="muted">(${D.length} barang)</small></b>${btns(k, d)}</div>${tbl(D, false)}</div>`; }
+        h += `<div style="margin:10px 0 16px"><div class="row" style="justify-content:space-between"><b>Order ${esc(hariPesan(d))} <small class="muted">(${D.length} barang)</small></b>${btns(k, d)}</div>${tbl(D, false)}</div>`; }
       h += `</div>`;
     } else {
       h += `<div class="card" style="margin:14px 0"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${k} <small class="muted">(${R.length} baris)</small></h3>${btns(k, '')}</div>${tbl(R, true)}</div>`;
@@ -893,18 +894,18 @@ function vPesanan() {
 function pesananCanvas(k, d) {
   const { by } = pesananData(S.pweek), dates = weekDates(S.pweek), all = by[k] || [];
   const R = d ? all.filter(r => r.date === d) : all, hari = !d;
-  const sub = d ? hariPesan(d) : hariPesan(dates[0]).replace(/ \d{4}$/, '') + ' sd ' + hariPesan(dates[4]);
-  const head = hari ? ['Hari, tanggal', 'Barang', 'Qty', 'Satuan'] : ['No', 'Barang', 'Qty', 'Satuan'];
+  const sub = d ? 'Tanggal order: ' + hariPesan(d) : '';
+  const head = hari ? ['Tanggal order', 'Barang', 'Qty', 'Satuan'] : ['No', 'Barang', 'Qty', 'Satuan'];
   const body = R.map((r, i) => [hari ? r.hari : String(i + 1), r.n, fmt(r.q), r.sp]);
   const F = '"Segoe UI", Roboto, Helvetica, Arial, sans-serif', sc = 2, pad = 14, rh = 34, mx = 28;
   const cv = document.createElement('canvas'), c = cv.getContext('2d');
   c.font = `15px ${F}`; const w = head.map((t, j) => Math.max(...[t, ...body.map(r => r[j])].map(x => { c.font = (body.some(r => r[j] === x) ? '' : 'bold ') + `15px ${F}`; return c.measureText(x).width; })) + pad * 2);
   w[1] = Math.max(w[1], 220);
-  const tw = w.reduce((a, b) => a + b, 0), W = Math.max(tw + mx * 2, 420), top = 104, H = top + rh * (body.length + 1) + mx;
+  const tw = w.reduce((a, b) => a + b, 0), W = Math.max(tw + mx * 2, 420), top = sub ? 104 : 76, H = top + rh * (body.length + 1) + mx;
   cv.width = W * sc; cv.height = H * sc; c.scale(sc, sc);
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#111'; c.textBaseline = 'middle'; c.textAlign = 'center';
   c.font = `bold 24px ${F}`; c.fillText('PESANAN ' + k, W / 2, 36);
-  c.font = `bold 17px ${F}`; c.fillText(sub, W / 2, 68);
+  if (sub) { c.font = `bold 17px ${F}`; c.fillText(sub, W / 2, 68); }
   const x0 = (W - tw) / 2; c.lineWidth = 1; c.strokeStyle = '#333';
   c.fillStyle = '#e8e8e8'; c.fillRect(x0, top, tw, rh);
   const row = (cells, y, bold) => { let x = x0; cells.forEach((t, j) => { c.fillStyle = '#111'; c.font = (bold ? 'bold ' : '') + `15px ${F}`;
@@ -912,7 +913,7 @@ function pesananCanvas(k, d) {
     c.fillText(t, bold ? x + w[j] / 2 : num ? x + w[j] - pad : x + pad, y + rh / 2 + 1); c.strokeRect(x + .5, y + .5, w[j], rh); x += w[j]; }); };
   row(head, top, true); body.forEach((r, i) => row(r, top + rh * (i + 1), false));
   const range = shortDate(dates[0]) + ' sd ' + shortDate(dates[4]);
-  return { cv, name: 'Pesanan ' + k + ' - ' + (d ? hariPesan(d).replace(',', '') : range) + '.png' };
+  return { cv, name: 'Pesanan ' + k + ' - ' + (d ? hariPesan(d).replace(',', '') : 'order ' + [...new Set(R.map(r => r.hari.split(', ')[1]))].join(', ').replace(/ \d{4}/g, '')) + '.png' };
 }
 const cvBlob = cv => new Promise(ok => cv.toBlob(ok, 'image/png'));
 async function pesananImg(k, d, kirim) {
