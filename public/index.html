@@ -337,7 +337,7 @@ function Sheet(XLSX) {
     done: cols => { ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(mr, 1), c: Math.max(mc, 1) } }); ws['!cols'] = cols; return ws; }
   };
 }
-const RP = '"Rp"#,##0;-"Rp"#,##0';
+const RP = '_("Rp"* #,##0_);_("Rp"* (#,##0);_("Rp"* "-"_);_(@_)'; // format Accounting: Rp rata kiri, angka rata kanan
 const COL = i => String.fromCharCode(65 + i);
 
 /* kind: 'po' atau 'tagihan'. days: array dokumen hari (urut tanggal) */
@@ -392,8 +392,8 @@ function buildSheet(XLSX, days, kind, set) {
     }
     r = T + 2;
   }
-  const cols = [{ wch: 9 }, { wch: 20 }, { wch: 44 }, { wch: 10 }, { wch: 13 }, { wch: 15 }, { wch: 15 }];
-  if (po) cols.push({ wch: 14 }, { wch: 15 }, { wch: 10 }, { wch: 13 }, { wch: 15 }, { wch: 16 });
+  const cols = [{ wch: 9 }, { wch: 20 }, { wch: 44 }, { wch: 12 }, { wch: 15 }, { wch: 18 }, { wch: 18 }];
+  if (po) cols.push({ wch: 17 }, { wch: 17 }, { wch: 10 }, { wch: 15 }, { wch: 18 }, { wch: 16 });
   return W.done(cols);
 }
 
@@ -415,7 +415,7 @@ function buildRekap(XLSX, days, set) {
   const tt = days.map(d => totals(d, set));
   const vals = { 3: days.reduce((a, d) => a + (+d.besar || 0), 0), 4: days.reduce((a, d) => a + (+d.kecil || 0), 0), 5: tt.reduce((a, t) => a + t.ang, 0), 6: tt.reduce((a, t) => a + t.jual, 0), 7: tt.reduce((a, t) => a + t.beli, 0), 8: tt.reduce((a, t) => a + t.margin, 0), 9: tt.reduce((a, t) => a + t.lebih, 0) };
   for (const c of sums) W.f(L, c, `SUM(${COL(c)}2:${COL(c)}${L})`, vals[c], c >= 5 ? RP : undefined);
-  return W.done([{ wch: 11 }, { wch: 9 }, { wch: 20 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 22 }]);
+  return W.done([{ wch: 11 }, { wch: 9 }, { wch: 20 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 22 }]);
 }
 
 /* bahan menu → baris item PO/tagihan */
