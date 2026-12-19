@@ -795,7 +795,44 @@ function vLain() {
   <p class="muted">Contoh nomor berikutnya: ${esc(invFormat(nextInv(), today(), s))}</p>
   <h3>Cadangan data</h3><p class="muted">Simpan semua PO, tagihan, dan list barang ke satu file. Bisa dipulihkan kapan saja.</p>
   <div class="row"><button class="btn" data-a="bak">Unduh cadangan</button><button class="btn ghost" data-a="pickj">Pulihkan dari file</button></div>
+  <h3>Impor harga beli dari nota</h3><p class="muted">Pilih file harga (.json). Harga beli di list barang diganti dengan harga dari nota yang tanggalnya paling baru. Barang yang belum ada ditambahkan.</p>
+  <div class="row"><button class="btn" data-a="pickj">Pilih file harga</button></div>
+  ${S.hargaImp ? vHargaImp() : ''}
   ${S.restore ? `<div class="note p">File berisi ${S.restore.n} hari. Semua data sekarang akan diganti. <button class="btn sm" data-a="resyes">Ganti data</button> <button class="btn sm ghost" data-a="resno">Batal</button></div>` : ''}`;
+}
+
+function hargaPlan(list) {
+  const cat = catalog();
+  return list.filter(x => x && x.n && +x.hb > 0).map(x => {
+    const nm = norm(x.n);
+    let c = cat.find(o => norm(o.n) === nm) || (x.id ? cat.find(o => o.id === x.id) : null);
+    let st = 'baru';
+    if (c) {
+      if (c.hbTgl && (!x.tgl || x.tgl < c.hbTgl)) st = 'lewat';
+      else st = +c.hb === +x.hb ? 'sama' : 'ubah';
+    }
+    return { cid: c ? c.id : null, n: c ? c.n : nm, lama: c ? c.hb : null, hb: +x.hb, tgl: x.tgl || '', ms: x.ms || '', isi: +x.isi || 1, sumber: x.sumber || '', catatan: x.catatan || '', st };
+  });
+}
+function vHargaImp() {
+  const L = S.hargaImp, lab = { ubah: '<span class="chip cek">Diubah</span>', baru: '<span class="chip baru">Barang baru</span>', sama: '<span class="chip ok">Sama</span>', lewat: '<span class="chip kosong">Dilewati, ada harga lebih baru</span>' };
+  const n = L.filter(x => x.st === 'ubah' || x.st === 'baru').length;
+  return `<div class="note p" style="margin-top:12px">${n} harga akan disimpan ke list barang. <button class="btn sm pri" data-a="hargayes" ${n ? '' : 'disabled'}>Simpan harga</button> <button class="btn sm ghost" data-a="hargano">Batal</button></div>
+  <div class="scroll"><table><thead><tr><th>Barang</th><th class="n">Harga beli lama</th><th class="n">Harga beli baru</th><th>Tanggal nota</th><th>Sumber</th><th>Status</th></tr></thead><tbody>
+  ${L.map(x => `<tr><td>${esc(x.n)}${x.catatan ? `<br><small class="muted">${esc(x.catatan)}</small>` : ''}</td><td class="n">${x.lama == null ? '-' : rp(x.lama)}</td><td class="n"><b>${rp(x.hb)}</b></td><td>${x.tgl ? esc(shortDate(x.tgl)) : 'tanpa tanggal'}</td><td>${esc(x.sumber)}</td><td>${lab[x.st]}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function hargaApply() {
+  const cat = clone(catalog()); let u = 0, a = 0;
+  for (const x of S.hargaImp) {
+    if (x.st !== 'ubah' && x.st !== 'baru') continue;
+    let c = x.cid ? cat.find(o => o.id === x.cid) : null;
+    if (!c) { c = { id: 'b' + uid(), n: x.n, m: [], ms: x.ms, isi: x.isi, bul: 0, hj: null, hb: null, c: 0 }; cat.push(c); a++; } else u++;
+    c.hb = x.hb; if (x.tgl) c.hbTgl = x.tgl;
+  }
+  save('catalog', { items: cat }); S.hargaImp = null;
+  toast(`${u} harga beli diperbarui` + (a ? `, ${a} barang baru (isi harga jualnya di List barang)` : ''));
+  render();
 }
 
 /* ---------- event klik ---------- */
@@ -829,6 +866,8 @@ $('#app').addEventListener('click', async e => {
   else if (a === 'bak') { const data = JSON.stringify({ app: 'po-dapur', v: 1, docs: S.docs }, null, 1); const dl = window.claude?.use ? await window.claude.use('downloads') : null; const name = 'po-dapur-cadangan-' + today() + '.json'; if (dl) { try { await dl.save({ filename: name, data }); toast('Cadangan tersimpan'); } catch (er) { if (er?.code !== 'declined') toast('Gagal menyimpan'); } } else { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([data])); l.download = name; l.click(); } }
   else if (a === 'resyes') { const docs = S.restore.docs; for (const k of Object.keys(S.docs)) if (!(k in docs)) save(k, undefined); for (const k of Object.keys(docs)) save(k, docs[k]); S.restore = null; toast('Data dipulihkan'); render(); }
   else if (a === 'resno') { S.restore = null; render(); }
+  else if (a === 'hargayes') hargaApply();
+  else if (a === 'hargano') { S.hargaImp = null; render(); }
 });
 
 $('#app').addEventListener('change', e => {
@@ -907,7 +946,7 @@ function editCat(t) {
   else if (g === 'm') c.m = t.value.split(',').map(norm).filter(Boolean);
   else if (g === 'ms') c.ms = norm(t.value);
   else if (g === 'bul') c.bul = +t.value;
-  else { c[g] = pnum(t.value); if (g === 'isi' && !(c.isi > 0)) c.isi = 1; }
+  else { c[g] = pnum(t.value); if (g === 'isi' && !(c.isi > 0)) c.isi = 1; if (g === 'hb') c.hbTgl = today(); }
   if (g === 'hb' || g === 'hj') { t.classList.toggle('miss', c[g] == null); tr.querySelector('[data-o=u]').textContent = c.hj != null && c.hb != null ? rp(c.hj - c.hb) : '-'; }
   S.docs.catalog = { items: catBuf };
   clearTimeout(catT); catT = setTimeout(() => { save('catalog', { items: catBuf }); catBuf = null; }, 600);
@@ -950,7 +989,7 @@ Pakai kolom JUMLAH (bukan / PORSI). Porsi dari baris TOTAL. Jika tidak terbaca i
 });
 $('#fj').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const j = JSON.parse(await f.text()); if (j.app !== 'po-dapur' || !j.docs) throw 0; S.restore = { docs: j.docs, n: Object.keys(j.docs).filter(k => k.startsWith('day-')).length }; render(); }
+  try { const j = JSON.parse(await f.text()); if (j.app === 'po-dapur-harga' && Array.isArray(j.items)) { S.hargaImp = hargaPlan(j.items); go('lain'); return; } if (j.app !== 'po-dapur' || !j.docs) throw 0; S.restore = { docs: j.docs, n: Object.keys(j.docs).filter(k => k.startsWith('day-')).length }; render(); }
   catch (er) { toast('Bukan file cadangan PO Dapur'); }
 });
 
