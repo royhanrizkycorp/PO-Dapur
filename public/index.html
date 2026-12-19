@@ -495,7 +495,7 @@ async function connect() {
           if (first && localBefore[k]) { queue(k); continue; } // data lama dari perangkat ini ikut diunggah
           delete S.docs[k];
         }
-        if (first) { first = false; clearTimeout(t); S.ready = true; setSync('Tersimpan di server, sama di HP dan laptop'); }
+        if (first) { first = false; clearTimeout(t); S.ready = true; setSync('Tersimpan di server, sama di HP dan laptop'); setTimeout(() => fixCatHj(), 0); }
       }
       persistLocal(); soft();
     }, () => { clearTimeout(t); S.ready = true; col = null; setSync('Tersimpan di perangkat ini'); render(); });
@@ -828,10 +828,10 @@ function hargaApply() {
     if (x.st !== 'ubah' && x.st !== 'baru') continue;
     let c = x.cid ? cat.find(o => o.id === x.cid) : null;
     if (!c) { c = { id: 'b' + uid(), n: x.n, m: [], ms: x.ms, isi: x.isi, bul: 0, hj: null, hb: null, c: 0 }; cat.push(c); a++; } else u++;
-    c.hb = x.hb; if (x.tgl) c.hbTgl = x.tgl;
+    c.hb = x.hb; if (x.tgl) c.hbTgl = x.tgl; floorHj(c);
   }
   save('catalog', { items: cat }); S.hargaImp = null;
-  toast(`${u} harga beli diperbarui` + (a ? `, ${a} barang baru (isi harga jualnya di List barang)` : ''));
+  toast(`${u} harga beli diperbarui` + (a ? `, ${a} barang baru (harga jual sementara = harga beli)` : ''));
   render();
 }
 
@@ -878,6 +878,8 @@ $('#app').addEventListener('change', e => {
   else if (t.dataset.sk != null && S.wiz) { const W = S.wiz; if (!W.on) W.on = W.sekolah.map(() => true); W.on[+t.dataset.sk] = t.checked; W.besar = W.sekolah.reduce((a, s, i) => a + (W.on[i] ? s[1] : 0), 0); W.kecil = W.sekolah.reduce((a, s, i) => a + (W.on[i] ? s[2] : 0), 0); render(); }
   else if (t.id === 'bmiss') { S.onlyMiss = t.checked; render(); }
   else if (t.dataset.g === 'bul') editCat(t);
+  else if (t.dataset.g === 'hj' || t.dataset.g === 'hb') enforceCat(t);
+  else if (t.dataset.f === 'hj' || t.dataset.f === 'hb') enforceRow(t);
   else if (t.dataset.f === 'n') nameChosen(t);
   else if (t.dataset.s) saveSet(t);
   else if (t.dataset.dayf) { const d = clone(pickDay()); const f = t.dataset.dayf; d[f] = f === 'inv' ? t.value.trim() : (pnum(t.value) || 0); save('day-' + d.date, d); if (f !== 'inv') { const k = $('#pokpi'); if (k) k.innerHTML = poKpi(totals(d, settings())); } }
@@ -950,6 +952,32 @@ function editCat(t) {
   if (g === 'hb' || g === 'hj') { t.classList.toggle('miss', c[g] == null); tr.querySelector('[data-o=u]').textContent = c.hj != null && c.hb != null ? rp(c.hj - c.hb) : '-'; }
   S.docs.catalog = { items: catBuf };
   clearTimeout(catT); catT = setTimeout(() => { save('catalog', { items: catBuf }); catBuf = null; }, 600);
+}
+/* harga jual tidak boleh di bawah harga beli */
+function floorHj(o) { if (o && o.hb != null && +o.hb > 0 && (o.hj == null || +o.hj < +o.hb)) { o.hj = +o.hb; return true; } return false; }
+function fixCatHj(quiet) {
+  const cat = clone(catalog()); let n = 0;
+  for (const c of cat) if (floorHj(c)) n++;
+  if (n) { save('catalog', { items: cat }); if (!quiet) toast(n + ' harga jual di list barang disamakan dengan harga beli'); }
+  return n;
+}
+function enforceCat(t) {
+  const tr = t.closest('tr'); const cat = catBuf || clone(catalog());
+  const c = cat.find(x => x.id === tr.dataset.c); if (!c || !floorHj(c)) return;
+  const hj = tr.querySelector('[data-g=hj]'); if (hj) { hj.value = fmt(c.hj); hj.classList.remove('miss'); }
+  tr.querySelector('[data-o=u]').textContent = rp(c.hj - c.hb);
+  clearTimeout(catT); save('catalog', { items: cat }); catBuf = null;
+  toast('Harga jual ' + c.n + ' disamakan dengan harga beli ' + rp(c.hb));
+}
+function enforceRow(t) {
+  const tr = t.closest('tr'); if (!tr) return;
+  if (S.tab === 'menu' && S.wiz) {
+    const it = S.wiz.items.find(i => i.id === tr.dataset.r); if (!it || !floorHj(it)) return;
+    toast('Harga jual ' + (it.n || '') + ' disamakan dengan harga beli ' + rp(it.hb)); soft();
+  } else if (S.tab === 'po') {
+    const d = clone(pickDay()); const it = d && d.items.find(i => i.id === tr.dataset.r); if (!it || !floorHj(it)) return;
+    save('day-' + d.date, d); toast('Harga jual ' + (it.n || '') + ' disamakan dengan harga beli ' + rp(it.hb)); soft();
+  }
 }
 function saveSet(t) {
   const s = Object.assign({}, S.docs.settings || {}); const k = t.dataset.s;
