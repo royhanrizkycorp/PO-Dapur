@@ -105,7 +105,7 @@ tr.tot td{border-top:2px solid var(--ink);font-weight:800}
 <header>
   <div class="top"><h1>PO Dapur</h1><p class="sync" id="sync">Memuat data…</p><button class="bell" id="bell" data-t="cek">Perlu dicek</button></div>
   <nav id="nav" aria-label="Bagian">
-    <button data-t="menu">Menu</button><button data-t="po">PO</button><button data-t="tagihan">Tagihan</button><button data-t="rekap">Rekap keuangan</button><button data-t="barang">List barang</button><button data-t="lain">Lainnya</button>
+    <button data-t="menu">Menu</button><button data-t="po">PO</button><button data-t="tagihan">Tagihan</button><button data-t="pesanan">Pesanan</button><button data-t="rekap">Rekap keuangan</button><button data-t="barang">List barang</button><button data-t="lain">Lainnya</button>
   </nav>
 </header>
 <main id="app"><p>Memuat…</p></main>
@@ -433,7 +433,51 @@ function itemsFromBahan(bahan, cat) {
   });
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { norm, score, matchItem, conv, parseSheet, parseWorkbook, parseDateText, buildSheet, buildRekap, totals, qjt, itemsFromBahan, periods, inferLibur, issues, invFormat, invNum, labelOf, hariOf, shortDate, iso, fromIso, qbOf };
+/* kategori pesanan ke pemasok */
+const KAT = ['AYAM', 'TAHU', 'TEMPE', 'BUAH', 'SAYUR', 'GROSERIS', 'BERAS', 'LAINNYA'];
+function katGuess(name) {
+  const n = norm(name);
+  if (/^TAHU\b/.test(n)) return 'TAHU';
+  if (/^TEMPE\b/.test(n)) return 'TEMPE';
+  if (/^BERAS\b/.test(n)) return 'BERAS';
+  if (/^AYAM\b/.test(n)) return 'AYAM';
+  if (/^GULA MERAH|^KACANG GILING|^KELAPA PARUT|^DAUN (SALAM|JERUK)/.test(n)) return 'SAYUR';
+  if (/BUBUK|PASTE|CIRIO|SAUS|KECAP|MINYAK|TEPUNG|GULA|GARAM|KALDU|KNOR|ROYCO|SUSU|MARGARIN|KEJU|SKM|SANTAN|MERICA|LADA|MAGG|KIKOMAN|KIKKOMAN|MADU|BIHUN|SASA|JAY'S|CREAM|SEASONING|LEA AND|SOY|GOCUJANG|WIJEN|MAIZENA|PREMIKS|BUMBU|POWDER|DEMIGLACE|BLUE ?BAND|^TELUR|CHICKEN|COOKING/.test(n)) return 'GROSERIS';
+  if (/^(MELON|SEMANGKA|JERUK|KELENGKENG|PISANG|ANGGUR|APEL|PEPAYA|SALAK|NANAS|MANGGA|BUAH|JAMBU|DUKU|RAMBUTAN|PIR|ALPUKAT|SEMANGKA)/.test(n)) return 'BUAH';
+  if (/^(DAGING|IKAN|BAKSO|UDANG|SOSIS|NUGGET)/.test(n)) return 'LAINNYA';
+  if (/WORTEL|BUNCIS|JAGUNG|BAWANG|KEMIRI|KUNYIT|CABE|CABAI|DAUN|SEREH|LENGKUAS|JAHE|SAWI|TIMUN|TOMAT|KENTANG|LABU|JAMUR|EDAMAME|KAPULAGA|LAWANG|KAYU MANIS|PAPRIKA|KELAPA|KACANG|BAYAM|KANGKUNG|BROKOLI|KOL\b|SELADA|TOGE|TAUGE|TERONG|PARE|KEMANGI|SELEDRI|PAKCOY|CAISIM|PUTREN|SALAM|LABU SIAM|KEMIRRI|BAWANG BOMBAY/.test(n)) return 'SAYUR';
+  return 'GROSERIS';
+}
+const cap = w => w.charAt(0) + w.slice(1).toLowerCase();
+const hariPesan = s => { const d = fromIso(s); return cap(HARI[d.getDay()]) + ', ' + d.getDate() + ' ' + cap(BULAN[d.getMonth()]).slice(0, 3) + ' ' + d.getFullYear(); };
+function spOf(c) {
+  if (c && c.sp) return c.sp;
+  const n = norm(c ? c.n : '');
+  if (/^BERAS\b/.test(n) && c && +c.isi > 1) return 'karung';
+  if (/^TEMPE\b/.test(n)) return 'papan';
+  if (katOf(c) === 'SAYUR') return ((c && c.ms) || 'kg').toLowerCase();
+  if (c && +c.isi && +c.isi !== 1) return 'pcs';
+  return ((c && c.ms) || 'pcs').toLowerCase();
+}
+/* sayur dalam bungkus gram (mis. DAUN SALAM 250GR x1) dipesan ke pemasok dalam kg: DAUN SALAM 0,25 kg */
+function pesanItem(c, n, q) {
+  const nm = norm(n), g = nm.match(/\s*@?(\d+(?:[.,]\d+)?)\s*GR?\b/);
+  if (katOf(c) === 'SAYUR' && !(c && c.sp) && g) return { n: nm.replace(g[0], '').trim(), q: Math.round(q * parseFloat(g[1].replace(',', '.'))) / 1000, sp: 'kg' };
+  return { n: nm, q: Math.round(q * 100) / 100, sp: spOf(c) };
+}
+/* satu sheet pesanan: judul kategori, lalu hari | barang | qty | satuan */
+function buildPesananSheet(X, kat, rows) {
+  const aoa = [[], [], ['', kat], []];
+  const multi = rows.some((r, i) => i && r.date === rows[i - 1].date);
+  rows.forEach((r, i) => { if (multi && i && r.date !== rows[i - 1].date) aoa.push([]); aoa.push(['', r.hari, r.n, r.q, r.sp]); });
+  const ws = X.utils.aoa_to_sheet(aoa);
+  ws['!merges'] = [{ s: { r: 2, c: 1 }, e: { r: 2, c: 4 } }];
+  ws['!cols'] = [{ wch: 3 }, { wch: 22 }, { wch: 42 }, { wch: 10 }, { wch: 12 }];
+  return ws;
+}
+const PERHARI = ['SAYUR', 'GROSERIS'];
+const katOf = c => (c && KAT.includes(c.kat) ? c.kat : katGuess(c ? c.n : ''));
+if (typeof module !== 'undefined' && module.exports) module.exports = { PERHARI, pesanItem, KAT, katGuess, katOf, spOf, hariPesan, buildPesananSheet, norm, score, matchItem, conv, parseSheet, parseWorkbook, parseDateText, buildSheet, buildRekap, totals, qjt, itemsFromBahan, periods, inferLibur, issues, invFormat, invNum, labelOf, hariOf, shortDate, iso, fromIso, qbOf };
 
 </script>
 <script>
@@ -515,9 +559,10 @@ function loadX() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
   return xp || (xp = new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vendor/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => { xp = null; no(new Error('xlsx')); }; document.head.appendChild(s); }));
 }
-async function download(name, wb) {
+async function download(name, wb, opt) {
   const X = await loadX();
-  const buf = X.write(wb, { type: 'array', bookType: 'xlsx' });
+  let buf = X.write(wb, { type: 'array', bookType: 'xlsx' });
+  if (opt && opt.title) buf = styleTitle(X, buf, opt.title);
   const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
   if (dl) {
     try { await dl.save({ filename: name, data: new Blob([buf]) }); toast('Excel tersimpan: ' + name); }
@@ -536,7 +581,7 @@ function render() {
   document.querySelectorAll('#nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.t === S.tab) || b.dataset.t === S.tab && b.setAttribute('aria-current', 'page'));
   const n = allIssues().reduce((a, x) => a + x.list.length, 0), bell = $('#bell');
   bell.textContent = n ? 'Perlu dicek (' + n + ')' : 'Semua aman'; bell.classList.toggle('on', allIssues().some(x => x.list.some(i => i.lvl === 'bad')));
-  const v = { menu: vMenu, po: vPO, tagihan: vTag, rekap: vRekap, barang: vBarang, lain: vLain, cek: vCek }[S.tab] || vMenu;
+  const v = { menu: vMenu, po: vPO, tagihan: vTag, pesanan: vPesanan, rekap: vRekap, barang: vBarang, lain: vLain, cek: vCek }[S.tab] || vMenu;
   $('#app').innerHTML = v();
   window.claude?.hot?.snapshot?.(() => ({ tab: S.tab, sel: S.sel, upload: S.upload, sheetIx: S.sheetIx, wiz: S.wiz, month: S.month }));
 }
@@ -783,7 +828,7 @@ function vBarang() {
   <label class="row" style="gap:6px;min-height:44px"><input type="checkbox" id="bmiss" ${S.onlyMiss ? 'checked' : ''}> Harga beli kosong (${miss})</label>
   <button class="btn pri" data-a="badd">+ Tambah barang</button></div>
   <p class="muted">${list.length} dari ${cat.length} barang. "Isi kemasan" = berapa satuan menu dalam 1 kemasan (contoh: minyak @2L = 2 liter, tepung @500GR = 0,5 kg, beras 1 karung = 50 kg).</p>
-  <div class="scroll"><table class="t" id="btab"><thead><tr><th>Nama di tagihan</th><th>Nama di menu</th><th>Satuan menu</th><th class="n">Isi kemasan</th><th>Pembulatan</th><th class="n">Harga beli</th><th class="n">Harga jual</th><th class="n">Untung/unit</th><th></th></tr></thead><tbody>
+  <div class="scroll"><table class="t" id="btab"><thead><tr><th>Nama di tagihan</th><th>Nama di menu</th><th>Satuan menu</th><th class="n">Isi kemasan</th><th>Pembulatan</th><th class="n">Harga beli</th><th class="n">Harga jual</th><th class="n">Untung/unit</th><th>Kategori pesanan</th><th>Satuan pesan</th><th></th></tr></thead><tbody>
   ${list.map(c => `<tr data-c="${c.id}"><td><input class="nm" data-g="n" value="${esc(c.n)}" aria-label="Nama"></td>
   <td><input style="min-width:180px" data-g="m" value="${esc((c.m || []).join(', '))}" aria-label="Nama di menu"></td>
   <td><input style="width:90px" data-g="ms" value="${esc(c.ms || '')}" aria-label="Satuan menu"></td>
@@ -792,8 +837,107 @@ function vBarang() {
   <td><input class="num ${c.hb == null ? 'miss' : ''}" inputmode="numeric" data-g="hb" value="${fmt(c.hb)}" placeholder="isi" aria-label="Harga beli"></td>
   <td><input class="num ${c.hj == null ? 'miss' : ''}" inputmode="numeric" data-g="hj" value="${fmt(c.hj)}" placeholder="isi" aria-label="Harga jual"></td>
   <td class="n" data-o="u">${c.hj != null && c.hb != null ? rp(c.hj - c.hb) : '-'}</td>
+  <td><select data-g="kat" aria-label="Kategori pesanan" style="min-height:40px;border:1px solid var(--line);border-radius:7px;background:var(--bg)">${KAT.map(k => `<option ${katOf(c) === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>
+  <td><input style="width:90px" data-g="sp" value="${esc(c.sp || '')}" placeholder="${esc(spOf(c))}" aria-label="Satuan pesan"></td>
   <td>${S.confirm === 'b' + c.id ? `<span class="confirm">Hapus? <button class="btn sm" data-a="bdelyes">Ya</button><button class="btn sm ghost" data-a="delno">Batal</button></span>` : `<button class="btn ghost sm" data-a="bdel" aria-label="Hapus barang">✕</button>`}</td></tr>`).join('')}
   </tbody></table></div>`;
+}
+
+/* ---------- PESANAN ---------- */
+function weekDates(mon) { const d = fromIso(mon); return [0, 1, 2, 3, 4].map(i => { const x = new Date(d); x.setDate(d.getDate() + i); return iso(x); }); }
+function pesananWeeks() { const set = new Set(); for (const m of menus()) set.add(weekKey(m.date)); for (const d of days()) set.add(weekKey(d.date)); return [...set].sort(); }
+function pesananData(mon) {
+  const cat = catalog(), find = n => cat.find(c => norm(c.n) === norm(n)), M = menus();
+  const src = {}, by = {};
+  for (const date of weekDates(mon)) {
+    const day = dayDoc(date), m = M.find(x => x.date === date);
+    let items = [];
+    if (day) { src[date] = 'po'; items = day.items.map(it => ({ n: it.n, q: +qbOf(it) || 0 })); }
+    else if (m) { src[date] = 'menu'; items = itemsFromBahan(m.bahan, cat).map(it => ({ n: it.n, q: +it.qj || 0 })); }
+    for (const it of items) {
+      if (!(it.n || '').trim() || !(it.q > 0)) continue;
+      const c = find(it.n) || { n: it.n }, k = katOf(c);
+      (by[k] = by[k] || []).push({ date, hari: hariPesan(date), ...pesanItem(c, it.n, it.q) });
+    }
+  }
+  return { src, by };
+}
+function vPesanan() {
+  const W = pesananWeeks();
+  if (!W.length) return `<h2>Pesanan</h2><p class="lead">Belum ada menu atau PO. Upload menu dulu di tab Menu.</p>`;
+  if (!S.pweek || !W.includes(S.pweek)) { const t = weekKey(today()); S.pweek = W.find(w => w >= t) || W[W.length - 1]; }
+  const { src, by } = pesananData(S.pweek), dates = weekDates(S.pweek);
+  const chip = d => src[d] === 'po' ? '<span class="chip ok">dari PO</span>' : src[d] === 'menu' ? '<span class="chip cek">dari menu</span>' : '<span class="chip kosong">kosong</span>';
+  const share = !!(navigator.canShare && window.File);
+  const btns = (k, d) => `<div class="row"><button class="btn sm" data-a="pimg" data-k="${k}" data-d="${d || ''}">Unduh foto</button>${share ? `<button class="btn sm ghost" data-a="pshare" data-k="${k}" data-d="${d || ''}">Kirim</button>` : ''}</div>`;
+  const tbl = (R, hari) => `<div class="scroll"><table><thead><tr>${hari ? '<th>Hari, tanggal</th>' : '<th class="n">No</th>'}<th>Barang</th><th class="n">Qty</th><th>Satuan</th></tr></thead><tbody>${R.map((r, i) => `<tr><td${hari ? '' : ' class="n"'}>${hari ? esc(r.hari) : i + 1}</td><td>${esc(r.n)}</td><td class="n">${fmt(r.q)}</td><td>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>`;
+  let h = `<h2>Pesanan</h2><p class="lead">Foto pesanan per pemasok untuk minggu Senin–Jumat. Sayur dan groseris dibuat satu foto per hari. Qty diambil dari qty beli di PO; hari yang belum diproses memakai hitungan dari menu.</p>
+  <div class="row"><label class="f" style="min-width:240px">Minggu<select class="in" data-a="pweek">${W.map(w => { const d = weekDates(w); return `<option value="${w}" ${w === S.pweek ? 'selected' : ''}>${esc(shortDate(d[0]))} sd ${esc(shortDate(d[4]))}</option>`; }).join('')}</select></label></div>
+  <p class="muted">${dates.map(d => `${esc(hariPesan(d).split(',')[0])} ${chip(d)}`).join(' &nbsp; ')}</p>`;
+  const ks = KAT.filter(k => by[k]);
+  if (!ks.length) h += `<p class="muted">Belum ada bahan untuk minggu ini.</p>`;
+  for (const k of ks) {
+    const R = by[k];
+    if (PERHARI.includes(k)) {
+      h += `<div class="card" style="margin:14px 0"><h3 style="margin:0 0 8px">${k}</h3>`;
+      for (const d of dates) { const D = R.filter(r => r.date === d); if (!D.length) continue;
+        h += `<div style="margin:10px 0 16px"><div class="row" style="justify-content:space-between"><b>${esc(hariPesan(d))} <small class="muted">(${D.length} barang)</small></b>${btns(k, d)}</div>${tbl(D, false)}</div>`; }
+      h += `</div>`;
+    } else {
+      h += `<div class="card" style="margin:14px 0"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${k} <small class="muted">(${R.length} baris)</small></h3>${btns(k, '')}</div>${tbl(R, true)}</div>`;
+    }
+  }
+  return h;
+}
+/* gambar pesanan: judul kategori di tengah, tanggal, lalu tabel bergaris */
+function pesananCanvas(k, d) {
+  const { by } = pesananData(S.pweek), dates = weekDates(S.pweek), all = by[k] || [];
+  const R = d ? all.filter(r => r.date === d) : all, hari = !d;
+  const sub = d ? hariPesan(d) : hariPesan(dates[0]).replace(/ \d{4}$/, '') + ' sd ' + hariPesan(dates[4]);
+  const head = hari ? ['Hari, tanggal', 'Barang', 'Qty', 'Satuan'] : ['No', 'Barang', 'Qty', 'Satuan'];
+  const body = R.map((r, i) => [hari ? r.hari : String(i + 1), r.n, fmt(r.q), r.sp]);
+  const F = '"Segoe UI", Roboto, Helvetica, Arial, sans-serif', sc = 2, pad = 14, rh = 34, mx = 28;
+  const cv = document.createElement('canvas'), c = cv.getContext('2d');
+  c.font = `15px ${F}`; const w = head.map((t, j) => Math.max(...[t, ...body.map(r => r[j])].map(x => { c.font = (body.some(r => r[j] === x) ? '' : 'bold ') + `15px ${F}`; return c.measureText(x).width; })) + pad * 2);
+  w[1] = Math.max(w[1], 220);
+  const tw = w.reduce((a, b) => a + b, 0), W = Math.max(tw + mx * 2, 420), top = 104, H = top + rh * (body.length + 1) + mx;
+  cv.width = W * sc; cv.height = H * sc; c.scale(sc, sc);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#111'; c.textBaseline = 'middle'; c.textAlign = 'center';
+  c.font = `bold 24px ${F}`; c.fillText('PESANAN ' + k, W / 2, 36);
+  c.font = `bold 17px ${F}`; c.fillText(sub, W / 2, 68);
+  const x0 = (W - tw) / 2; c.lineWidth = 1; c.strokeStyle = '#333';
+  c.fillStyle = '#e8e8e8'; c.fillRect(x0, top, tw, rh);
+  const row = (cells, y, bold) => { let x = x0; cells.forEach((t, j) => { c.fillStyle = '#111'; c.font = (bold ? 'bold ' : '') + `15px ${F}`;
+    const num = !bold && (j === 2 || (j === 0 && !hari)); c.textAlign = bold ? 'center' : num ? 'right' : 'left';
+    c.fillText(t, bold ? x + w[j] / 2 : num ? x + w[j] - pad : x + pad, y + rh / 2 + 1); c.strokeRect(x + .5, y + .5, w[j], rh); x += w[j]; }); };
+  row(head, top, true); body.forEach((r, i) => row(r, top + rh * (i + 1), false));
+  const range = shortDate(dates[0]) + ' sd ' + shortDate(dates[4]);
+  return { cv, name: 'Pesanan ' + k + ' - ' + (d ? hariPesan(d).replace(',', '') : range) + '.png' };
+}
+const cvBlob = cv => new Promise(ok => cv.toBlob(ok, 'image/png'));
+async function pesananImg(k, d, kirim) {
+  try {
+    const { cv, name } = pesananCanvas(k, d), blob = await cvBlob(cv);
+    if (kirim) { const f = new File([blob], name, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: name }); } catch (e) {} return; } }
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+    if (dl) { try { await dl.save({ filename: name, data: blob }); toast('Foto tersimpan: ' + name); } catch (e) { if (e && e.code !== 'declined') toast('Gagal menyimpan'); } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  } catch (e) { toast('Foto gagal dibuat'); }
+}
+/* judul B3 tebal dan rata tengah (SheetJS gratis tidak menulis gaya, jadi disisipkan langsung) */
+function styleTitle(X, buf, n) {
+  try {
+    const z = X.CFB.read(new Uint8Array(buf), { type: 'array' }), dec = new TextDecoder(), enc = new TextEncoder();
+    const st = X.CFB.find(z, '/xl/styles.xml'); if (!st) return buf; let s = dec.decode(new Uint8Array(st.content));
+    const fc = +((s.match(/<fonts count="(\d+)"/) || [])[1]), xc = +((s.match(/<cellXfs count="(\d+)"/) || [])[1]);
+    if (!(fc >= 0) || !(xc >= 0)) return buf;
+    s = s.replace(/<fonts count="\d+"([^>]*)>([\s\S]*?)<\/fonts>/, (m, a, b) => `<fonts count="${fc + 1}"${a}>${b}<font><b/><sz val="12"/><name val="Calibri"/><family val="2"/></font></fonts>`);
+    s = s.replace(/<cellXfs count="\d+"([^>]*)>([\s\S]*?)<\/cellXfs>/, (m, a, b) => `<cellXfs count="${xc + 1}"${a}>${b}<xf numFmtId="0" fontId="${fc}" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs>`);
+    st.content = enc.encode(s);
+    for (let i = 1; i <= n; i++) { const f = X.CFB.find(z, '/xl/worksheets/sheet' + i + '.xml'); if (!f) continue; f.content = enc.encode(dec.decode(new Uint8Array(f.content)).replace(/<c r="B3"( s="\d+")?/, `<c r="B3" s="${xc}"`)); }
+    return X.CFB.write(z, { type: 'array', fileType: 'zip' });
+  } catch (e) { return buf; }
 }
 
 /* ---------- LAINNYA ---------- */
@@ -862,6 +1006,8 @@ $('#app').addEventListener('click', async e => {
   else if (a === 'pickj') $('#fj').click();
   else if (a === 'usave') { const U = S.upload, sh = U.sheets[S.sheetIx] || U.sheets[0]; S.upload = null; saveMenus(sh.days, U.name + ' / ' + sh.sheet); render(); }
   else if (a === 'ucancel') { S.upload = null; render(); }
+  else if (a === 'pimg') pesananImg(b.dataset.k, b.dataset.d);
+  else if (a === 'pshare') pesananImg(b.dataset.k, b.dataset.d, true);
   else if (a === 'mproc') { const m = menus().find(x => x.date === b.dataset.d); if (m) startWiz(m); }
   else if (a === 'mdel') { S.confirm = 'm' + b.dataset.d; render(); }
   else if (a === 'mdelyes') { save('menus', { items: menus().filter(x => x.date !== b.dataset.d) }); S.confirm = null; toast('Menu dihapus'); render(); }
@@ -897,9 +1043,10 @@ $('#app').addEventListener('change', e => {
   if (t.dataset.a === 'sheet') { S.sheetIx = +t.value; render(); }
   else if (t.dataset.a === 'day') { S.sel = t.value; S.confirm = null; render(); }
   else if (t.dataset.a === 'month') { S.month = t.value; render(); }
+  else if (t.dataset.a === 'pweek') { S.pweek = t.value; render(); }
   else if (t.dataset.sk != null && S.wiz) { const W = S.wiz; if (!W.on) W.on = W.sekolah.map(() => true); W.on[+t.dataset.sk] = t.checked; W.besar = W.sekolah.reduce((a, s, i) => a + (W.on[i] ? s[1] : 0), 0); W.kecil = W.sekolah.reduce((a, s, i) => a + (W.on[i] ? s[2] : 0), 0); render(); }
   else if (t.id === 'bmiss') { S.onlyMiss = t.checked; render(); }
-  else if (t.dataset.g === 'bul') editCat(t);
+  else if (t.dataset.g === 'bul' || t.dataset.g === 'kat') editCat(t);
   else if (t.dataset.g === 'hj' || t.dataset.g === 'hb') enforceCat(t);
   else if (t.dataset.f === 'hj' || t.dataset.f === 'hb') enforceRow(t);
   else if (t.dataset.f === 'n') nameChosen(t);
@@ -970,6 +1117,8 @@ function editCat(t) {
   else if (g === 'm') c.m = t.value.split(',').map(norm).filter(Boolean);
   else if (g === 'ms') c.ms = norm(t.value);
   else if (g === 'bul') c.bul = +t.value;
+  else if (g === 'kat') c.kat = t.value;
+  else if (g === 'sp') c.sp = t.value.trim().toLowerCase();
   else { c[g] = pnum(t.value); if (g === 'isi' && !(c.isi > 0)) c.isi = 1; if (g === 'hb') c.hbTgl = today(); }
   if (g === 'hb' || g === 'hj') { t.classList.toggle('miss', c[g] == null); tr.querySelector('[data-o=u]').textContent = c.hj != null && c.hb != null ? rp(c.hj - c.hb) : '-'; }
   S.docs.catalog = { items: catBuf };

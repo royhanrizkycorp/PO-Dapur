@@ -144,7 +144,7 @@
   };
 
   /* ---------- unduh file ---------- */
-  const MIME = { xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', json: 'application/json' };
+  const MIME = { xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', json: 'application/json', png: 'image/png' };
   const downloads = {
     async save({ filename, data }) {
       const type = MIME[filename.split('.').pop()] || 'application/octet-stream';
