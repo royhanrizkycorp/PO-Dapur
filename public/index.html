@@ -56,7 +56,7 @@ input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--em);outline:
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .kw-acts{display:flex;gap:8px;justify-content:flex-end;margin:0 0 10px}
-#kwbox{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);overflow:auto;padding:16px}
+#kwbox{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.75);overflow:auto;padding:16px}
 #kwbox > .note{max-width:820px;margin:0 auto 10px}
 .kw-acts{max-width:820px;margin:0 auto 10px}
 .kw{max-width:820px;margin:0 auto;background:#fff;color:#111;padding:28px;border-radius:6px;border-top:8px solid var(--kc);font-size:14px}
@@ -75,7 +75,8 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .kw-sign{height:70px}
 .rpc{display:flex;justify-content:space-between;gap:8px;min-width:7.5em;font-variant-numeric:tabular-nums}
 @media (max-width:600px){.kw{padding:16px;font-size:13px}.kw-usaha{font-size:17px}.kw-title{font-size:20px}.kw-tab th,.kw-tab td{padding:4px 5px;font-size:12px}#kwbox{padding:8px}.kw-rp{font-size:16px;padding:6px 10px}.kw-ttd{min-width:0}}
-@media print{body > *:not(#kwbox){display:none!important}#kwbox{position:static;background:#fff;padding:0;overflow:visible}.noprint{display:none!important}.kw{border-radius:0;padding:0;max-width:none}}
+@page{size:A4 portrait;margin:15mm}
+@media print{html,body{background:#fff!important}.kw{font-size:11pt;border-top-width:6px}.kw-tab th,.kw-tab td{padding:5px 7px;font-size:10.5pt}.kw-tab tr{break-inside:avoid}.kw-foot{break-inside:avoid}body > *:not(#kwbox){display:none!important}#kwbox{position:static;background:#fff;padding:0;overflow:visible}.noprint{display:none!important}.kw{border-radius:0;padding:0;max-width:none}}
 .card.pk{margin:14px 0;border-left:8px solid var(--kc)}
 .pkh{margin:0;color:var(--kc);color:color-mix(in srgb,var(--kc) 75%,var(--ink))}
 .card.pk .pkh{margin-bottom:6px}
@@ -1005,6 +1006,10 @@ function showKw(k, d) {
       <tfoot><tr><td colspan="${d ? 4 : 5}" style="text-align:right"><b>TOTAL</b></td><td><b>${rpc(D.total)}</b></td></tr></tfoot></table></div>
     <div class="kw-foot"><div class="kw-rp">${rp(D.total)}</div><div class="kw-ttd">${esc(labelOf(d || D.dates[4]).replace(/^[A-Z]+, /, ''))}<br>Penerima,<div class="kw-sign"></div><b>${esc(s.usaha || '')}</b></div></div>
   </div>`;
+  const close = () => { box.remove(); document.removeEventListener('keydown', onKey); }, onKey = e => { if (e.key === 'Escape') close(); };
+  box.addEventListener('click', e => { const b = e.target.closest('button[data-a]');
+    if (b && b.dataset.a === 'kwclose') close(); else if (b && b.dataset.a === 'kwprint') window.print(); else if (e.target === box) close(); });
+  document.addEventListener('keydown', onKey);
   document.body.appendChild(box);
 }
 /* judul B3 tebal dan rata tengah (SheetJS gratis tidak menulis gaya, jadi disisipkan langsung) */
