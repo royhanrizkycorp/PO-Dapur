@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00a86b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>PO Dapur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0f0d,#eaf5ef);--mute:light-dark(#5b6661,#9fb3a9);--line:light-dark(#dfe5e2,#1f3a2d);--soft:light-dark(#f4f7f5,#0a2118);--em:#00a86b;--emd:light-dark(#007a4e,#3fd69a);--pink:light-dark(#ffd6e0,#5a2232);--pinkink:light-dark(#7a1030,#ffd6e0);--warn:light-dark(#fff1c2,#4a3a05);--bad:light-dark(#c8102e,#ff7d8f);--blue:light-dark(#1456c8,#8db8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--em);color:#fff}
+.top{max-width:1240px;margin:auto;padding:14px 16px 0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 20px}
+h1{font-size:34px;line-height:1.05;margin:0 0 12px;font-weight:800;letter-spacing:-.5px}
+.sync{font-size:13px;margin:0 0 14px;opacity:.9}
+nav{max-width:1240px;margin:auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;border:0;background:transparent;color:#fff;padding:12px 16px;min-height:44px;font-weight:700;border-radius:10px 10px 0 0;cursor:pointer}
+nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:20px 16px 120px}
+h2{font-size:26px;line-height:1.1;margin:0 0 6px}
+h3{font-size:18px;margin:22px 0 8px}
+p.lead{margin:0 0 16px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--em);border-color:var(--em);color:#fff}
+.btn.pink{background:var(--pink);border-color:var(--pink);color:var(--pinkink)}
+.btn.ghost{border-color:var(--line)}
+.btn.sm{min-height:36px;padding:4px 10px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--emd);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.card{border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--bg)}
+.card.click{cursor:pointer;text-align:left;width:100%}
+.card.click:hover{border-color:var(--em)}
+.drop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px;margin:6px 0 18px}
+.up{border:2px dashed var(--em);border-radius:16px;padding:20px;background:var(--soft);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.up b{font-size:20px}
+.up small{color:var(--mute)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+input.in,select.in,textarea.in{font-size:16px;padding:9px 10px;border:2px solid var(--line);border-radius:9px;background:var(--bg);min-height:44px;width:100%}
+input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--em);outline:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:0;border:2px solid var(--ink);border-radius:14px;overflow:hidden;margin:12px 0 16px}
+.kpi{padding:12px 14px;border-right:2px solid var(--ink)}
+.kpi:last-child{border-right:0}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi b{font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi.em{background:var(--em);color:#fff}.kpi.em span{color:#e6fff4}
+.kpi.pk{background:var(--pink);color:var(--pinkink)}.kpi.pk span{color:var(--pinkink)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-size:13px;text-align:left;color:var(--mute);font-weight:700;padding:8px 6px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right}
+tr.wk td{background:var(--soft);font-weight:700}
+tr.tot td{border-top:2px solid var(--ink);font-weight:800}
+.t input{width:100%;border:1px solid transparent;background:transparent;padding:7px 6px;border-radius:7px;min-height:40px;font-size:16px}
+.t input:hover{border-color:var(--line)}
+.t input:focus{border-color:var(--em);background:var(--bg);outline:none}
+.t input.num{text-align:right;min-width:72px}
+.t input.nm{min-width:220px}
+.t td.mn{font-size:13px;color:var(--mute);min-width:160px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.chip.ok{background:light-dark(#d7f5e7,#0d3a26);color:var(--emd)}
+.chip.cek{background:var(--warn)}
+.chip.baru,.chip.kosong{background:var(--pink);color:var(--pinkink)}
+.miss{background:var(--warn)}
+.neg,.lebih{color:var(--bad);font-weight:700}.kurang{color:var(--blue);font-weight:700}
+.bell{margin:0 0 12px auto;border:2px solid #fff;background:transparent;color:#fff;border-radius:99px;padding:6px 14px;min-height:40px;font-weight:700;cursor:pointer}.bell.on{background:#fff;color:var(--bad);border-color:#fff}
+.iss{list-style:none;padding:0;margin:8px 0}.iss li{padding:8px 12px;border-radius:9px;margin:4px 0;background:var(--warn)}.iss li.bad{background:var(--pink);color:var(--pinkink);font-weight:700}
+.alert{background:var(--bad);color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;margin:10px 0}
+.steps{display:flex;gap:6px;margin:4px 0 16px;flex-wrap:wrap}
+.steps span{padding:6px 12px;border-radius:99px;border:2px solid var(--line);font-size:14px;font-weight:700;color:var(--mute)}
+.steps span.on{border-color:var(--em);background:var(--em);color:#fff}
+.steps span.done{border-color:var(--em);color:var(--emd)}
+.note{padding:10px 14px;border-radius:10px;background:var(--soft);border-left:5px solid var(--em);margin:10px 0}
+.note.w{background:var(--warn);border-left-color:#c79a00}
+.note.p{background:var(--pink);color:var(--pinkink);border-left-color:var(--pinkink)}
+.bar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);padding:10px 16px;margin:16px -16px -120px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;z-index:5}
+.bar div{font-size:13px;color:var(--mute)}.bar b{display:block;font-size:18px;color:var(--ink)}
+.inv{border:2px solid var(--ink);border-radius:14px;padding:18px;max-width:900px}
+.inv h3{margin:0;font-size:24px}
+.muted{color:var(--mute)}
+.bars{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.bars .b{display:grid;grid-template-columns:7.5em 1fr 8em;gap:8px;align-items:center;font-size:14px}
+.bars .b i{display:block;height:16px;background:var(--em);border-radius:4px}
+.bars .b i.neg{background:var(--bad)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;font-weight:700;max-width:92vw}
+.hide{display:none!important}
+.confirm{display:inline-flex;gap:8px;align-items:center;background:var(--pink);color:var(--pinkink);padding:6px 10px;border-radius:10px;flex-wrap:wrap}
+@media(max-width:600px){h1{font-size:28px}.kpi{border-right:0;border-bottom:2px solid var(--ink)}.kpi:last-child{border-bottom:0}.bars .b{grid-template-columns:5.5em 1fr 6.5em}}
+@media(prefers-reduced-motion:no-preference){.card.click{transition:border-color .15s}}
+</style>
+<link rel="stylesheet" href="/mobile.css">
+<script src="/vendor/supabase.js"></script>
+<script src="/platform.js"></script>
+</head>
+<body>
+<header>
+  <div class="top"><h1>PO Dapur</h1><p class="sync" id="sync">Memuat data…</p><button class="bell" id="bell" data-t="cek">Perlu dicek</button></div>
+  <nav id="nav" aria-label="Bagian">
+    <button data-t="menu">Menu</button><button data-t="po">PO</button><button data-t="tagihan">Tagihan</button><button data-t="rekap">Rekap keuangan</button><button data-t="barang">List barang</button><button data-t="lain">Lainnya</button>
+  </nav>
+</header>
+<main id="app"><p>Memuat…</p></main>
+<input type="file" id="fx" accept=".xlsx,.xls,.xlsm" class="hide">
+<input type="file" id="fp" accept="image/*" multiple class="hide">
+<input type="file" id="fj" accept=".json,application/json" class="hide">
+<div id="toast" class="toast hide" role="status"></div>
+<script id="seed" type="application/json">[{"id":"b1","n":"TAHU PUTIH","m":["TAHU PUTIH"],"ms":"PCS","isi":1,"bul":0,"hj":900,"hb":550,"c":4},{"id":"b2","n":"AYAM POTONG","m":[],"ms":"","isi":1,"bul":0,"hj":43000,"hb":37000,"c":2},{"id":"b3","n":"MELON","m":["MELON"],"ms":"KG","isi":1,"bul":0,"hj":21000,"hb":19000,"c":3},{"id":"b5","n":"WORTEL","m":["WORTEL"],"ms":"KG","isi":1,"bul":0,"hj":18000,"hb":16000,"c":6},{"id":"b6","n":"JAGUNG MANIS","m":[],"ms":"","isi":1,"bul":0,"hj":15000,"hb":15000,"c":1},{"id":"b7","n":"BAWANG PUTIH KUPAS","m":["BAWANG PUTIH KUPAS"],"ms":"KG","isi":1,"bul":0,"hj":39000,"hb":39000,"c":13},{"id":"b8","n":"BAWANG MERAH KUPAS","m":["BAWANG MERAH KUPAS"],"ms":"KG","isi":1,"bul":0,"hj":43000,"hb":43000,"c":10},{"id":"b9","n":"BAWANG BOMBAY","m":["BAWANG BOMBAY"],"ms":"KG","isi":1,"bul":0,"hj":33000,"hb":33000,"c":5},{"id":"b10","n":"KELAPA PARUT","m":[],"ms":"","isi":1,"bul":0,"hj":25000,"hb":null,"c":2},{"id":"b11","n":"KEMIRI","m":["KEMIRI"],"ms":"KG","isi":1,"bul":0,"hj":55000,"hb":55000,"c":7},{"id":"b12","n":"KUNYIT","m":["KUNYIT"],"ms":"KG","isi":1,"bul":0,"hj":22000,"hb":22000,"c":7},{"id":"b13","n":"CABE MERAH KERITING","m":["CABE MERAH KERITING"],"ms":"KG","isi":1,"bul":0,"hj":55000,"hb":55000,"c":8},{"id":"b14","n":"DAUN SALAM 250GR","m":["SALAM"],"ms":"KG","isi":0.25,"bul":1,"hj":10000,"hb":null,"c":3},{"id":"b15","n":"SEREH 500GR","m":[],"ms":"","isi":1,"bul":0,"hj":15000,"hb":16000,"c":4},{"id":"b16","n":"LENGKUAS 500GR","m":[],"ms":"","isi":1,"bul":0,"hj":10000,"hb":10000,"c":3},{"id":"b17","n":"JAHE 250GR","m":[],"ms":"","isi":1,"bul":0,"hj":10000,"hb":10000,"c":2},{"id":"b18","n":"DAUN JERUK 500GR","m":[],"ms":"","isi":1,"bul":0,"hj":15000,"hb":12000,"c":1},{"id":"b19","n":"GULA MERAH","m":["GULA MERAH"],"ms":"KG","isi":1,"bul":0,"hj":25000,"hb":25000,"c":5},{"id":"b20","n":"KECAP MANIS BANGO @6,2KG","m":["KECAP BANGO"],"ms":"JERIGEN","isi":1,"bul":0,"hj":196000,"hb":196000,"c":5},{"id":"b21","n":"KECAP MANIS ABC @6KG","m":["KECAP ABC"],"ms":"JERIGEN","isi":1,"bul":0,"hj":172000,"hb":172000,"c":4},{"id":"b22","n":"SAUS TIRAM LEE KUM KEE @255ML","m":["SAUS TIRAM"],"ms":"BOTOL","isi":1,"bul":0,"hj":35000,"hb":35000,"c":5},{"id":"b23","n":"MAGGIE SEASONING @100ML","m":["MAGGIE SEASSONING"],"ms":"BOTOL","isi":1,"bul":0,"hj":20000,"hb":20000,"c":5},{"id":"b24","n":"KECAP INGGRIS ASIA HARUM SEDAP @620ML","m":[],"ms":"","isi":1,"bul":0,"hj":67000,"hb":67000,"c":3},{"id":"b25","n":"MINYAK WIJEN SENG GUAN HENG @620ML","m":[],"ms":"","isi":1,"bul":0,"hj":53000,"hb":64000,"c":2},{"id":"b26","n":"GARAM REFINA @500GR","m":["GARAM"],"ms":"KG","isi":0.5,"bul":1,"hj":8000,"hb":null,"c":7},{"id":"b27","n":"GULA PASIR","m":["GULA"],"ms":"KG","isi":1,"bul":0,"hj":18000,"hb":18000,"c":8},{"id":"b28","n":"KALDU JAMUR DANIEL 1KG","m":[],"ms":"","isi":1,"bul":0,"hj":150000,"hb":150000,"c":3},{"id":"b29","n":"KNOR CHICKEN SEASONING POWDER","m":["CHICKEN KNOR","KNOR CHICKEN"],"ms":"KG","isi":1,"bul":0,"hj":100000,"hb":100000,"c":11},{"id":"b30","n":"MINYAK GORENG ROSEBRAND @2L","m":["MINYAK GORENG"],"ms":"L","isi":2.0,"bul":1,"hj":47000,"hb":42000,"c":12},{"id":"b31","n":"MERICA BUBUK LADAKU @100G","m":[],"ms":"","isi":1,"bul":0,"hj":46000,"hb":46000,"c":2},{"id":"b32","n":"TEMPE","m":["TEMPE"],"ms":"PAPAN","isi":1,"bul":0,"hj":12000,"hb":10000,"c":6},{"id":"b33","n":"AYAM FILLET PAHA","m":[],"ms":"","isi":1,"bul":0,"hj":58000,"hb":45000,"c":3},{"id":"b34","n":"TELUR AYAM","m":["TELUR AYAM"],"ms":"KG","isi":1,"bul":0,"hj":27000,"hb":25000,"c":10},{"id":"b35","n":"SEMANGKA","m":[],"ms":"","isi":1,"bul":0,"hj":17000,"hb":17500,"c":3},{"id":"b36","n":"SAWI PUTIH","m":[],"ms":"","isi":1,"bul":0,"hj":14000,"hb":14000,"c":1},{"id":"b37","n":"PAPRIKA HIJAU","m":[],"ms":"","isi":1,"bul":0,"hj":55000,"hb":55000,"c":1},{"id":"b38","n":"DAUN BAWANG","m":["DAUN BAWANG"],"ms":"KG","isi":1,"bul":0,"hj":20000,"hb":25000,"c":5},{"id":"b39","n":"TEPUNG TERIGU SEGITIGA BIRU @25KG","m":["TEPUNG TERIGU"],"ms":"KG","isi":25.0,"bul":1,"hj":232000,"hb":232000,"c":5},{"id":"b40","n":"SAUS TERIYAKI BAWANG KIKOMAN @2,2KG","m":[],"ms":"","isi":1,"bul":0,"hj":175000,"hb":177000,"c":1},{"id":"b41","n":"TAHU KUNING","m":[],"ms":"","isi":1,"bul":0,"hj":900,"hb":null,"c":3},{"id":"b42","n":"KELENGKENG","m":[],"ms":"","isi":1,"bul":0,"hj":432000,"hb":420000,"c":2},{"id":"b43","n":"TIMUN","m":["TIMUN"],"ms":"KG","isi":1,"bul":0,"hj":14000,"hb":13000,"c":3},{"id":"b44","n":"CABE MERAH TW","m":["CABE MERAH TW"],"ms":"KG","isi":1,"bul":0,"hj":40000,"hb":40000,"c":4},{"id":"b45","n":"DAUN KUNYIT 500GR","m":[],"ms":"","isi":1,"bul":0,"hj":22000,"hb":22000,"c":1},{"id":"b46","n":"JAHE 500GR","m":[],"ms":"","isi":1,"bul":0,"hj":20000,"hb":null,"c":1},{"id":"b47","n":"DAUN SALAM 500GR","m":[],"ms":"","isi":1,"bul":0,"hj":15000,"hb":null,"c":1},{"id":"b48","n":"DAUN JERUK 250GR","m":[],"ms":"","isi":1,"bul":0,"hj":10000,"hb":12000,"c":2},{"id":"b49","n":"KAPULAGA 250GR","m":[],"ms":"","isi":1,"bul":0,"hj":20000,"hb":20000,"c":1},{"id":"b50","n":"BUNGA LAWANG 250GR","m":[],"ms":"","isi":1,"bul":0,"hj":12000,"hb":12000,"c":1},{"id":"b51","n":"KAYU MANIS 250GR","m":[],"ms":"","isi":1,"bul":0,"hj":15000,"hb":15000,"c":1},{"id":"b52","n":"TEPUNG TERIGU SEGITIGA BIRU @5KG","m":[],"ms":"","isi":1,"bul":0,"hj":46500,"hb":null,"c":3},{"id":"b53","n":"TEPUNG TAPIOKA GUNUNG AGUNG @500GR","m":["TEPUNG TAPIOKA"],"ms":"KG","isi":0.5,"bul":1,"hj":9000,"hb":null,"c":7},{"id":"b54","n":"TEPUNG BERAS ROSEBRAND @500GR","m":["TEPUNG BERAS"],"ms":"KG","isi":0.5,"bul":1,"hj":10000,"hb":10000,"c":2},{"id":"b55","n":"GARAM DOLPHIN @1KG","m":[],"ms":"","isi":1,"bul":0,"hj":16000,"hb":16000,"c":1},{"id":"b56","n":"GULA PASIR @1KG","m":[],"ms":"","isi":1,"bul":0,"hj":18000,"hb":18000,"c":3},{"id":"b57","n":"SANTAN KARA @1L","m":[],"ms":"","isi":1,"bul":0,"hj":85000,"hb":85000,"c":1},{"id":"b58","n":"BUBUK RENDANG SARI MINANG @250GR","m":[],"ms":"","isi":1,"bul":0,"hj":30000,"hb":null,"c":1},{"id":"b59","n":"MERICA BUBUK LADAKU @100GR","m":[],"ms":"","isi":1,"bul":0,"hj":46000,"hb":46000,"c":9},{"id":"b60","n":"JERUK BRASTAGI","m":["JERUK"],"ms":"PCS","isi":12.75,"bul":1,"hj":26500,"hb":26500,"c":4},{"id":"b61","n":"BUNCIS","m":["BUNCIS"],"ms":"KG","isi":1,"bul":0,"hj":16500,"hb":12000,"c":5},{"id":"b62","n":"JAGUNG PUTREN","m":["PUTREN"],"ms":"KG","isi":1,"bul":0,"hj":15000,"hb":15500,"c":2},{"id":"b63","n":"MARGARIN BLUEBAND @1KG","m":[],"ms":"","isi":1,"bul":0,"hj":90000,"hb":90000,"c":2},{"id":"b64","n":"SAUS TOMAT ABC @5,7KG","m":["SAUS TOMAT ABC"],"ms":"JERIGEN","isi":1,"bul":0,"hj":120000,"hb":120000,"c":3},{"id":"b65","n":"LADA HITAM CHOICE L @50GR","m":[],"ms":"","isi":1,"bul":0,"hj":20000,"hb":20000,"c":1},{"id":"b66","n":"GARAM DOLPIN @1KG","m":[],"ms":"","isi":1,"bul":0,"hj":16000,"hb":16000,"c":1},{"id":"b67","n":"KIKKOMAN SOY SAUCE @1,6L","m":[],"ms":"","isi":1,"bul":0,"hj":169000,"hb":169000,"c":1},{"id":"b68","n":"LEA AND PERRINS SAUCE @284ML","m":[],"ms":"","isi":1,"bul":0,"hj":105000,"hb":105000,"c":1},{"id":"b69","n":"DARK SOYA KECAP HITAM LEE KUM KEE @500ML","m":[],"ms":"","isi":1,"bul":0,"hj":50000,"hb":50000,"c":2},{"id":"b70","n":"EDAMAME","m":[],"ms":"","isi":1,"bul":0,"hj":37000,"hb":33000,"c":1},{"id":"b71","n":"JAGUNG MANIS BONGGOL","m":["JAGUNG MANIS BONGGOL"],"ms":"KG","isi":1,"bul":0,"hj":18000,"hb":15000,"c":3},{"id":"b72","n":"DAUN PANDAN 250GR","m":[],"ms":"","isi":1,"bul":0,"hj":15000,"hb":15000,"c":1},{"id":"b73","n":"TEPUNG MAIZENA","m":[],"ms":"","isi":1,"bul":0,"hj":32000,"hb":32000,"c":1},{"id":"b74","n":"SUSU UHT FULLCREAM @1L","m":[],"ms":"","isi":1,"bul":0,"hj":24000,"hb":24000,"c":1},{"id":"b75","n":"KEJU SPREADY PROCHIZ @160GR","m":[],"ms":"","isi":1,"bul":0,"hj":15000,"hb":15000,"c":1},{"id":"b76","n":"MARGARIN BLUEBAND","m":["BLUEBAND"],"ms":"KG","isi":1,"bul":0,"hj":90000,"hb":90000,"c":2},{"id":"b77","n":"SKM CARNATION @488GR","m":[],"ms":"","isi":1,"bul":0,"hj":22000,"hb":22000,"c":1},{"id":"b78","n":"KEJU PROCHIZ GOLD @2KG","m":[],"ms":"","isi":1,"bul":0,"hj":148000,"hb":148000,"c":1},{"id":"b79","n":"AYAM FILLET DADA","m":["AYAM FILLET DADA"],"ms":"KG","isi":1,"bul":0,"hj":58000,"hb":51500,"c":2},{"id":"b80","n":"KENTANG","m":[],"ms":"","isi":1,"bul":0,"hj":19000,"hb":19000,"c":1},{"id":"b81","n":"TEPUNG ROTI @10KG","m":[],"ms":"","isi":1,"bul":0,"hj":180000,"hb":null,"c":1},{"id":"b82","n":"PAPRIKA BUBUK @40GR","m":[],"ms":"","isi":1,"bul":0,"hj":17500,"hb":null,"c":2},{"id":"b83","n":"KALDU JAMUR DANIEL @1KG","m":[],"ms":"","isi":1,"bul":0,"hj":150000,"hb":150000,"c":2},{"id":"b84","n":"SASA KARI JEPANG ORIGINAL @80GR","m":[],"ms":"","isi":1,"bul":0,"hj":18000,"hb":18000,"c":1},{"id":"b85","n":"SASA KARI JEPANG SPICY @80GR","m":[],"ms":"","isi":1,"bul":0,"hj":19000,"hb":19000,"c":1},{"id":"b86","n":"MELON OREN","m":[],"ms":"","isi":1,"bul":0,"hj":18500,"hb":19000,"c":1},{"id":"b88","n":"TOMAT","m":[],"ms":"","isi":1,"bul":0,"hj":17000,"hb":18000,"c":1},{"id":"b89","n":"KACANG GILING HALUS KERING","m":[],"ms":"","isi":1,"bul":0,"hj":55000,"hb":null,"c":1},{"id":"b90","n":"CABE RAWIT MERAH","m":[],"ms":"","isi":1,"bul":0,"hj":55000,"hb":null,"c":1},{"id":"b91","n":"GARAM REFINA","m":[],"ms":"","isi":1,"bul":0,"hj":16000,"hb":16000,"c":1},{"id":"b92","n":"GULA PUTIH","m":[],"ms":"","isi":1,"bul":0,"hj":18000,"hb":18000,"c":2},{"id":"b93","n":"AYAM GILING HALUS","m":["AYAM GILING HALUS"],"ms":"KG","isi":1,"bul":0,"hj":60000,"hb":55000,"c":3},{"id":"b94","n":"BERAS SLYP SAIGON SETRA","m":["BERAS"],"ms":"KG","isi":50,"bul":0.5,"hj":770000,"hb":730000,"c":7},{"id":"b95","n":"TOMATO PASTE DELMONTE @195GR","m":[],"ms":"","isi":1,"bul":0,"hj":35000,"hb":null,"c":1},{"id":"b96","n":"TEPUNG PREMIKS","m":[],"ms":"","isi":1,"bul":0,"hj":50000,"hb":null,"c":1},{"id":"b97","n":"BAYLEAF JAY'S @8G","m":[],"ms":"","isi":1,"bul":0,"hj":22000,"hb":null,"c":1},{"id":"b98","n":"ROSEMARY JAY'S @40G","m":[],"ms":"","isi":1,"bul":0,"hj":23000,"hb":null,"c":1},{"id":"b99","n":"OREGANO LEAVES JAY'S @25G","m":[],"ms":"","isi":1,"bul":0,"hj":23000,"hb":null,"c":1},{"id":"b100","n":"TOMATO KUPAS CIRIO @400GR","m":[],"ms":"","isi":1,"bul":0,"hj":40000,"hb":null,"c":1},{"id":"b101","n":"LABU SIAM","m":[],"ms":"","isi":1,"bul":0,"hj":14000,"hb":12000,"c":1},{"id":"b102","n":"JAMUR KANCING","m":[],"ms":"","isi":1,"bul":0,"hj":27000,"hb":27000,"c":1},{"id":"b103","n":"COOKING CREAM MILLAC GOLD @1L","m":[],"ms":"","isi":1,"bul":0,"hj":100000,"hb":null,"c":1},{"id":"b104","n":"KNOR DEMIGLACE POWDER @500GR","m":[],"ms":"","isi":1,"bul":0,"hj":49000,"hb":null,"c":1},{"id":"b105","n":"SUSU UHT FULLCREAM ULTRAMILK @1000ML","m":[],"ms":"","isi":1,"bul":0,"hj":24000,"hb":24000,"c":1},{"id":"b106","n":"CABE HIJAU TW","m":[],"ms":"","isi":1,"bul":0,"hj":38000,"hb":null,"c":1},{"id":"b107","n":"CABE HIJAU KERITING","m":[],"ms":"","isi":1,"bul":0,"hj":42000,"hb":42000,"c":1},{"id":"b108","n":"TOMAT HIJAU","m":[],"ms":"","isi":1,"bul":0,"hj":18000,"hb":null,"c":1},{"id":"b109","n":"SUSU UHT NUTRIBRAIN FRISIAN FLAG @110ML","m":[],"ms":"","isi":1,"bul":0,"hj":122000,"hb":null,"c":1},{"id":"b110","n":"KACANG GILING HALUS","m":["KACANG GILING HALUS"],"ms":"KG","isi":1,"bul":0,"hj":55000,"hb":null,"c":1},{"id":"b111","n":"KUNYIT BUBUK","m":["KUNYIT BUBUK"],"ms":"PACK","isi":1,"bul":0,"hj":20000,"hb":22000,"c":1},{"id":"b112","n":"SEREH 250GR","m":["SEREH"],"ms":"KG","isi":0.25,"bul":1,"hj":10000,"hb":null,"c":1},{"id":"b113","n":"LENGKUAS 250GR","m":["LENGKUAS"],"ms":"KG","isi":0.25,"bul":1,"hj":10000,"hb":10000,"c":1},{"id":"b114","n":"MINYAK GORENG ROSEBRAND","m":[],"ms":"","isi":1,"bul":0,"hj":47000,"hb":42000,"c":1},{"id":"b115","n":"PISANG CAVENDISH","m":["PISANG"],"ms":"PCS","isi":1,"bul":0,"hj":2100,"hb":null,"c":1},{"id":"b116","n":"SAWI HIJAU","m":["SAWI HIJAU"],"ms":"KG","isi":1,"bul":0,"hj":16000,"hb":null,"c":1},{"id":"b117","n":"TOMAT MERAH","m":["TOMAT MERAH"],"ms":"KG","isi":1,"bul":0,"hj":19000,"hb":null,"c":1},{"id":"b118","n":"MINYAK WIJEN KIE GUAN HING @600ML","m":["MINYAK WIJEN OH GUAN HING @620ML"],"ms":"BOTOL","isi":1,"bul":0,"hj":53000,"hb":53000,"c":1},{"id":"b119","n":"BAKSO CHOICE L @1KG","m":["BAKSO CHOICE L"],"ms":"KG","isi":1.0,"bul":1,"hj":35000,"hb":null,"c":1},{"id":"b120","n":"KIKOMAN SOY SAUCE @1,6LTR","m":[],"ms":"","isi":1,"bul":0,"hj":169000,"hb":169000,"c":1},{"id":"b121","n":"AYAM POTONG SAYAP","m":["AYAM POTONG SAYAP"],"ms":"POTONG","isi":10,"bul":1,"hj":44000,"hb":37000,"c":1},{"id":"b122","n":"KECAP ASIN KIKOMAN @150ML","m":["KECAP ASIN KIKOMAN"],"ms":"BOTOL","isi":1,"bul":0,"hj":30000,"hb":null,"c":1},{"id":"b123","n":"SAUS TIRAM LEE KUM KEE @510ML","m":["SAUS TIRAM LEE KUM KEE"],"ms":"BOTOL","isi":1,"bul":0,"hj":70000,"hb":null,"c":1},{"id":"b124","n":"BIJI WIJEN PUTIH 500GR","m":["BIJI WIJEN PUTIIH"],"ms":"KG","isi":0.5,"bul":1,"hj":27000,"hb":null,"c":1},{"id":"b125","n":"SAUS GOCUJANG @3KG","m":["SAUS GOCUJANG"],"ms":"KG","isi":3.0,"bul":1,"hj":160000,"hb":null,"c":1},{"id":"b126","n":"KIKOMAN SOY SAUCE @1,6L","m":["KIKOMAN SOY SAUCE"],"ms":"BOTOL","isi":1,"bul":0,"hj":169000,"hb":169000,"c":1},{"id":"b127","n":"MADU QUICK FRESH @875ML","m":["MADU FRESH"],"ms":"BOTOL","isi":1,"bul":0,"hj":95000,"hb":null,"c":1},{"id":"b128","n":"TEPUNG PANIR @10KG","m":["TEPUNG PANIR"],"ms":"BAL","isi":1,"bul":0,"hj":180000,"hb":180000,"c":1},{"id":"b129","n":"BAWANG PUTIH BUBUK L CHOICE 1 KG","m":["BAWANG PUTIH BUBUK"],"ms":"KG","isi":1.0,"bul":1,"hj":145000,"hb":null,"c":1},{"id":"b130","n":"BIHUN JAGUNG PADAMU @160GR","m":["BIHUN JAGUNG PADAMU @350GR"],"ms":"BUNGKUS","isi":1,"bul":0,"hj":7000,"hb":null,"c":1},{"id":"b131","n":"LADAKU MERICA BUBUK","m":["LADAKU MERICA BUBUK"],"ms":"PACK","isi":1,"bul":0,"hj":46000,"hb":null,"c":1}]</script>
+<script>
+/* PO Dapur — logika inti (tanpa DOM) */
+const BULAN = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
+const BLN3 = {JAN:0,FEB:1,MAR:2,APR:3,MEI:4,JUN:5,JUL:6,AGU:7,AGS:7,SEP:8,OKT:9,NOV:10,DES:11};
+const HARI = ['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+const ROMAWI = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+
+const norm = s => String(s ?? '').toUpperCase().replace(/KNORR/g, 'KNOR').replace(/\s+/g, ' ').trim();
+const toks = s => norm(s).split(/[^A-Z0-9]+/).filter(Boolean);
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const hariOf = s => HARI[fromIso(s).getDay()];
+const labelOf = s => { const d = fromIso(s); return HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear(); };
+const shortDate = s => { const d = fromIso(s); return pad(d.getDate()) + '-' + pad(d.getMonth() + 1) + '-' + String(d.getFullYear()).slice(2); };
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : (typeof v === 'string' && v.trim() !== '' && isFinite(+v.replace(',', '.')) ? +v.replace(',', '.') : null);
+
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length; if (!m || !n) return m || n;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+const ratio = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length);
+
+/* seberapa cocok nama bahan di menu (a) dengan nama barang (b) */
+function score(a, b) {
+  const ta = toks(a), tb = toks(b); if (!ta.length || !tb.length) return 0;
+  let s = 0;
+  for (const x of ta) { let best = 0; for (const y of tb) best = Math.max(best, ratio(x, y)); if (best >= 0.75) s += best; }
+  return s / ta.length - 0.02 * Math.max(0, tb.length - ta.length);
+}
+
+/* cari barang di list untuk nama bahan menu: {item, how:'cocok'|'cek'} atau null */
+function matchItem(name, cat) {
+  const n = norm(name); if (!n) return null;
+  for (const it of cat) if ((it.m || []).some(a => norm(a) === n)) return { item: it, how: 'cocok' };
+  for (const it of cat) if (norm(it.n) === n) return { item: it, how: 'cocok' };
+  let best = null, bs = 0;
+  for (const it of cat) {
+    let s = score(n, it.n);
+    for (const a of it.m || []) s = Math.max(s, score(n, a));
+    s += Math.min(it.c || 0, 20) * 0.001;
+    if (s > bs) { bs = s; best = it; }
+  }
+  return bs >= 0.75 ? { item: best, how: 'cek' } : null;
+}
+
+const UNIT_PCS = /^(PCS|POTONG|PAPAN|BUNGKUS|BUTIR|BIJI|EKOR|IKAT|PACK|BOTOL|KALENG|JERIGEN|BAL|DUS|SACHET)$/;
+/* qty tagihan dari qty menu: dibagi isi kemasan lalu dibulatkan */
+function conv(mq, ms, item) {
+  if (mq == null) return null;
+  const isi = item && +item.isi > 0 ? +item.isi : 1;
+  let q = mq / isi;
+  const bul = item ? +item.bul || 0 : 0;
+  const up = (x, step) => Math.ceil(x / step - 1e-9) * step;
+  if (bul === 0.5) return up(q, 0.5);
+  if (bul === 1) return Math.max(1, up(q, 1));
+  const u = norm(ms);
+  if (UNIT_PCS.test(u)) return up(q, 1);
+  if (q >= 5) return up(q, 1);
+  return Math.round(q * 100) / 100;
+}
+
+/* ---------- baca Excel menu ---------- */
+const DAY_RE = /^(SENIN|SELASA|RABU|KAMIS|JUMAT|JUM'AT|SABTU)\s*,?\s*(\d{1,2})\s+([A-Z]+)\s+(\d{4})/;
+function parseDateText(t) {
+  const m = norm(t).match(DAY_RE); if (!m) return null;
+  const mon = m[3].slice(0, 3), mi = BULAN.findIndex(b => b === m[3]) >= 0 ? BULAN.findIndex(b => b === m[3]) : BLN3[mon];
+  if (mi == null || mi < 0) return null;
+  return iso(new Date(+m[4], mi, +m[2]));
+}
+
+function parseSheet(XLSX, ws) {
+  if (!ws || !ws['!ref']) return [];
+  const R = XLSX.utils.decode_range(ws['!ref']);
+  const cell = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
+  const val = (r, c) => { const x = cell(r, c); return x ? (x.v ?? null) : null; };
+  const txt = (r, c) => { const v = val(r, c); return v == null ? '' : norm(v); };
+  const heads = [];
+  for (let r = R.s.r; r <= R.e.r; r++) for (let c = R.s.c; c <= R.e.c; c++) {
+    const v = val(r, c);
+    if (typeof v === 'string') { const d = parseDateText(v); if (d) heads.push({ r, c, date: d }); }
+  }
+  const days = [];
+  for (const h of heads) {
+    const { r: hr, c } = h;
+    // tabel sekolah di atas: baris "NAMA SEKOLAH" pada kolom yang sama
+    let sr = -1; for (let r = hr - 1; r >= R.s.r; r--) if (txt(r, c).startsWith('NAMA SEKOLAH')) { sr = r; break; }
+    let besar = null, kecil = null; const sekolah = [];
+    if (sr >= 0) {
+      let tr = -1;
+      for (let r = sr + 1; r < hr; r++) {
+        let isTot = false; for (let cc = R.s.c; cc <= R.e.c; cc++) if (txt(r, cc) === 'TOTAL') { isTot = true; break; }
+        if (isTot) { tr = r; break; }
+      }
+      const end = tr >= 0 ? tr : hr;
+      for (let r = sr + 1; r < end; r++) {
+        const nm = txt(r, c); const b = num(val(r, c + 1)), k = num(val(r, c + 2));
+        if (nm && (b != null || k != null)) sekolah.push([nm, b || 0, k || 0]);
+      }
+      if (tr >= 0) { besar = num(val(tr, c + 1)); kecil = num(val(tr, c + 2)); }
+      if (besar == null) besar = sekolah.reduce((a, s) => a + s[1], 0);
+      if (kecil == null) kecil = sekolah.reduce((a, s) => a + s[2], 0);
+    }
+    // baris judul bahan
+    let br = -1; for (let r = hr + 1; r <= Math.min(R.e.r, hr + 40); r++) if (txt(r, c) === 'NAMA BAHAN') { br = r; break; }
+    const menu = [];
+    for (let r = hr + 1; r < (br >= 0 ? br : hr + 8); r++) { const t = txt(r, c); if (t && t !== 'NAMA BAHAN') menu.push(t); }
+    const bahan = []; let blank = 0;
+    if (br >= 0) for (let r = br + 1; r <= R.e.r && blank < 25; r++) {
+      const nm = txt(r, c), q = num(val(r, c + 2)), sat = txt(r, c + 3), pp = num(val(r, c + 1));
+      if (!nm && q == null) { blank++; continue; }
+      blank = 0;
+      bahan.push({ n: nm, q: q, s: sat, pp });
+    }
+    days.push({ date: h.date, label: labelOf(h.date), menu, sekolah, besar: Math.round(besar || 0), kecil: Math.round(kecil || 0), bahan });
+  }
+  days.sort((a, b) => a.date < b.date ? -1 : 1);
+  return days;
+}
+
+function parseWorkbook(XLSX, wb) {
+  const out = [];
+  for (const name of wb.SheetNames) {
+    const days = parseSheet(XLSX, wb.Sheets[name]);
+    if (days.length) out.push({ sheet: name, days, last: days[days.length - 1].date });
+  }
+  out.sort((a, b) => a.last < b.last ? 1 : a.last > b.last ? -1 : 0);
+  return out;
+}
+
+/* ---------- nomor tagihan ---------- */
+const invFormat = (n, date, set) => n + '/' + (set.kode || 'KUI') + '/' + ROMAWI[fromIso(date).getMonth()] + '/' + fromIso(date).getFullYear();
+const invNum = s => { const m = String(s || '').match(/^\s*(\d+)/); return m ? +m[1] : null; };
+
+/* ---------- hitungan hari ---------- */
+const qjt = it => (+it.qj || 0) + (+it.qt || 0); /* qty ditagih = sesuai menu + tambahan yang benar-benar dikirim */
+const qbOf = it => it.qb == null || it.qb === '' ? qjt(it) : it.qb;
+function totals(day, set) {
+  let jual = 0, beli = 0, kosong = 0;
+  for (const it of day.items || []) {
+    jual += qjt(it) * (+it.hj || 0);
+    if (it.hb == null || it.hb === '') kosong++;
+    beli += (+qbOf(it) || 0) * (+it.hb || 0);
+  }
+  const ang = (+day.besar || 0) * set.hb + (+day.kecil || 0) * set.hk;
+  return { jual, beli, margin: jual - beli, ang, selisih: ang - jual, lebih: jual - ang, kosong };
+}
+
+/* periode: 10 hari sekolah (Senin–Jumat, 2 minggu). Hari dihitung urut per tahun mulai tanggal pstart */
+function periods(days, set) {
+  const out = {}; const start = set.pstart || '2027-01-01'; const cnt = {};
+  const list = days.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  for (const d of list) {
+    if (d.date < start) { out[d.date] = { key: '0-' + d.date.slice(0, 4), label: 'Uji coba ' + d.date.slice(0, 4) }; continue; }
+    const y = d.date.slice(0, 4); cnt[y] = (cnt[y] || 0) + 1;
+    const n = Math.floor((cnt[y] - 1) / 10) + 1;
+    out[d.date] = { key: y + '-' + String(n).padStart(2, '0'), label: 'Periode ' + n + ' - ' + y, n, y, ke: (cnt[y] - 1) % 10 + 1 };
+  }
+  return out;
+}
+
+/* sekolah yang libur: cari kombinasi sekolah yang selisihnya cocok dengan total di file */
+function inferLibur(sekolah, besar, kecil) {
+  const sb = sekolah.reduce((a, s) => a + s[1], 0), sk = sekolah.reduce((a, s) => a + s[2], 0);
+  const db = sb - besar, dk = sk - kecil; const on = sekolah.map(() => true);
+  if (!db && !dk) return on;
+  if (db < 0 || dk < 0 || sekolah.length > 20) return null;
+  let best = null;
+  for (let m = 1; m < (1 << sekolah.length); m++) {
+    let b = 0, k = 0, c = 0;
+    for (let i = 0; i < sekolah.length; i++) if (m & (1 << i)) { b += sekolah[i][1]; k += sekolah[i][2]; c++; }
+    if (b === db && k === dk && (!best || c < best.c)) best = { m, c };
+  }
+  if (!best) return null;
+  return sekolah.map((_, i) => !(best.m & (1 << i)));
+}
+
+/* hal yang perlu dicek pada satu hari */
+function issues(day, set, cat, allDays) {
+  const out = []; const t = totals(day, set); const bad = m => out.push({ lvl: 'bad', m }), warn = m => out.push({ lvl: 'warn', m });
+  const min = +set.minMargin || 0;
+  if (!(+day.besar || 0) && !(+day.kecil || 0)) bad('Jumlah porsi masih 0.');
+  if (min && t.margin < min) bad('Margin ' + Math.round(t.margin).toLocaleString('id-ID') + ' di bawah minimal ' + min.toLocaleString('id-ID') + '.');
+  if (t.kosong) warn(t.kosong + ' barang belum ada harga beli, margin belum akurat.');
+  const seen = {};
+  for (const it of day.items || []) {
+    const n = norm(it.n);
+    if (!n) { bad('Ada baris tanpa nama barang.'); continue; }
+    if (seen[n]) warn(n + ' tercatat dua kali.'); seen[n] = 1;
+    if (!(qjt(it) > 0)) bad(n + ': qty masih kosong atau 0.');
+    if (it.hj == null || !(+it.hj > 0)) bad(n + ': harga jual kosong.');
+    if (it.hb != null && it.hj != null && +it.hb > +it.hj) bad(n + ': harga beli lebih mahal dari harga jual (rugi).');
+    const c = cat && cat.find(x => norm(x.n) === n);
+    if (!c) warn(n + ' belum ada di list barang.');
+    else {
+      if (c.hj && it.hj && Math.abs(it.hj - c.hj) / c.hj > 0.15) warn(n + ': harga jual ' + (+it.hj).toLocaleString('id-ID') + ' beda jauh dari list (' + (+c.hj).toLocaleString('id-ID') + ').');
+      if (c.hb && it.hb && Math.abs(it.hb - c.hb) / c.hb > 0.15) warn(n + ': harga beli ' + (+it.hb).toLocaleString('id-ID') + ' beda jauh dari list (' + (+c.hb).toLocaleString('id-ID') + ').');
+    }
+  }
+  if (day.inv && allDays) { const dup = allDays.filter(d => d.date !== day.date && d.inv && d.inv === day.inv); if (dup.length) bad('Nomor tagihan ' + day.inv + ' sama dengan tanggal ' + dup.map(d => shortDate(d.date)).join(', ') + '.'); }
+  if (t.ang && t.lebih > 0) warn('Tagihan lebih ' + Math.round(t.lebih).toLocaleString('id-ID') + ' dari anggaran patokan.');
+  return out;
+}
+
+/* ---------- tulis Excel (format sheet DESEMBER) ---------- */
+function Sheet(XLSX) {
+  const ws = {}; let mr = 0, mc = 0;
+  const put = (r, c, o) => { ws[XLSX.utils.encode_cell({ r, c })] = o; mr = Math.max(mr, r); mc = Math.max(mc, c); };
+  return {
+    ws,
+    s: (r, c, v) => put(r, c, { t: 's', v: String(v) }),
+    n: (r, c, v, z) => { if (v == null || v === '') return; put(r, c, z ? { t: 'n', v: +v, z } : { t: 'n', v: +v }); },
+    f: (r, c, f, v, z) => put(r, c, z ? { t: 'n', f, v: +v || 0, z } : { t: 'n', f, v: +v || 0 }),
+    done: cols => { ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(mr, 1), c: Math.max(mc, 1) } }); ws['!cols'] = cols; return ws; }
+  };
+}
+const RP = '#,##0';
+const COL = i => String.fromCharCode(65 + i);
+
+/* kind: 'po' atau 'tagihan'. days: array dokumen hari (urut tanggal) */
+function buildSheet(XLSX, days, kind, set) {
+  const W = Sheet(XLSX); const po = kind === 'po';
+  let r = 1;
+  W.s(r, 1, 'SEKOLAH'); W.s(r, 2, 'JML PORSI'); W.s(r, 3, 'Harga'); W.s(r, 5, 'JUMLAH'); W.s(r, 6, 'TOTAL'); r++;
+  const first = r + 1, angCell = {};
+  for (const d of days) {
+    const R1 = r + 1, R2 = r + 2;
+    W.s(r, 0, hariOf(d.date)); W.s(r, 1, 'BESAR'); W.n(r, 2, d.besar); W.n(r, 3, set.hb, RP); W.n(r, 4, 1);
+    W.f(r, 5, `(C${R1}*D${R1})*E${R1}`, d.besar * set.hb, RP);
+    W.f(r, 6, `SUM(F${R1}:F${R2})`, d.besar * set.hb + d.kecil * set.hk, RP);
+    r++;
+    W.s(r, 1, 'KECIL'); W.n(r, 2, d.kecil); W.n(r, 3, set.hk, RP); W.n(r, 4, 1);
+    W.f(r, 5, `(C${R2}*D${R2})*E${R2}`, d.kecil * set.hk, RP);
+    angCell[d.date] = `G${R1}`; r++;
+  }
+  const sumP = days.reduce((a, d) => a + (+d.besar || 0) + (+d.kecil || 0), 0);
+  const sumA = days.reduce((a, d) => a + d.besar * set.hb + d.kecil * set.hk, 0);
+  W.f(r, 2, `SUM(C${first}:C${r})`, sumP); W.f(r, 5, `SUM(F${first}:F${r})`, sumA, RP);
+  r += 3;
+  for (const d of days) {
+    const t = totals(d, set);
+    W.s(r, 1, 'HARI'); W.s(r, 2, 'ITEM'); W.s(r, 3, 'QTY JUAL'); W.s(r, 4, 'HARGA JUAL'); W.s(r, 5, 'JUMLAH'); W.s(r, 6, po ? 'TOTAL JUAL' : 'TOTAL');
+    if (po) { W.s(r, 7, 'UNTUNG'); W.s(r, 8, 'SISA ANGGARAN'); W.s(r, 9, 'QTY BELI'); W.s(r, 10, 'HARGA BELI'); W.s(r, 11, 'JUMLAH'); }
+    r++;
+    const items = d.items || [];
+    const n = Math.max(items.length, 5), s = r, e = r + n - 1, S = s + 1, E = e + 1, T = e + 2;
+    items.forEach((it, i) => {
+      const rr = s + i, RR = rr + 1;
+      W.s(rr, 2, it.n || '');
+      W.n(rr, 3, qjt(it)); W.n(rr, 4, it.hj, RP);
+      W.f(rr, 5, `D${RR}*E${RR}`, qjt(it) * (+it.hj || 0), RP);
+      if (po && +it.qt) W.s(rr, 12, 'TAMBAHAN ' + it.qt);
+      if (po) {
+        if (it.qb == null || it.qb === '') W.f(rr, 9, `D${RR}`, qjt(it)); else W.n(rr, 9, it.qb);
+        W.n(rr, 10, it.hb, RP);
+        W.f(rr, 11, `J${RR}*K${RR}`, (+qbOf(it) || 0) * (+it.hb || 0), RP);
+      }
+    });
+    W.s(s, 1, 'MENU ' + hariOf(d.date));
+    W.s(s + 1, 1, shortDate(d.date));
+    W.f(s + 2, 1, angCell[d.date], t.ang, RP);
+    if (d.inv) W.s(s + 3, 1, d.inv);
+    W.f(s, 6, `SUM(F${S}:F${E})`, t.jual, RP);
+    W.s(T - 1, 4, 'TOTAL'); W.f(T - 1, 5, `SUM(F${S}:F${E})`, t.jual, RP);
+    if (po) {
+      W.s(T - 1, 10, 'TOTAL'); W.f(T - 1, 11, `SUM(L${S}:L${E})`, t.beli, RP);
+      W.f(s, 7, `G${S}-L${T}`, t.margin, RP);
+      W.f(s, 8, `B${S + 2}-G${S}`, t.selisih, RP);
+    }
+    r = T + 2;
+  }
+  const cols = [{ wch: 9 }, { wch: 20 }, { wch: 44 }, { wch: 10 }, { wch: 13 }, { wch: 15 }, { wch: 15 }];
+  if (po) cols.push({ wch: 14 }, { wch: 15 }, { wch: 10 }, { wch: 13 }, { wch: 15 }, { wch: 16 });
+  return W.done(cols);
+}
+
+function buildRekap(XLSX, days, set) {
+  const W = Sheet(XLSX);
+  const H = ['TANGGAL', 'HARI', 'NO TAGIHAN', 'PORSI BESAR', 'PORSI KECIL', 'ANGGARAN', 'TAGIHAN', 'PEMBELIAN', 'MARGIN', 'LEBIH (+) / KURANG (-) DARI ANGGARAN'];
+  H.forEach((h, i) => W.s(0, i, h));
+  days.forEach((d, i) => {
+    const r = i + 1, R = r + 1, t = totals(d, set);
+    W.s(r, 0, shortDate(d.date)); W.s(r, 1, hariOf(d.date)); W.s(r, 2, d.inv || '');
+    W.n(r, 3, d.besar); W.n(r, 4, d.kecil);
+    W.f(r, 5, `D${R}*${set.hb}+E${R}*${set.hk}`, t.ang, RP);
+    W.n(r, 6, t.jual, RP); W.n(r, 7, t.beli, RP);
+    W.f(r, 8, `G${R}-H${R}`, t.margin, RP); W.f(r, 9, `G${R}-F${R}`, t.lebih, RP);
+  });
+  const L = days.length + 1, T = L + 1;
+  W.s(L, 0, 'TOTAL');
+  const sums = [3, 4, 5, 6, 7, 8, 9];
+  const tt = days.map(d => totals(d, set));
+  const vals = { 3: days.reduce((a, d) => a + (+d.besar || 0), 0), 4: days.reduce((a, d) => a + (+d.kecil || 0), 0), 5: tt.reduce((a, t) => a + t.ang, 0), 6: tt.reduce((a, t) => a + t.jual, 0), 7: tt.reduce((a, t) => a + t.beli, 0), 8: tt.reduce((a, t) => a + t.margin, 0), 9: tt.reduce((a, t) => a + t.lebih, 0) };
+  for (const c of sums) W.f(L, c, `SUM(${COL(c)}2:${COL(c)}${L})`, vals[c], c >= 5 ? RP : undefined);
+  return W.done([{ wch: 11 }, { wch: 9 }, { wch: 20 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 22 }]);
+}
+
+/* bahan menu → baris item PO/tagihan */
+function itemsFromBahan(bahan, cat) {
+  return bahan.map((b, i) => {
+    const m = b.n ? matchItem(b.n, cat) : null;
+    const it = m && m.item;
+    return {
+      id: 'r' + Date.now().toString(36) + i,
+      mn: b.n, mq: b.q, ms: b.s,
+      cid: it ? it.id : null, how: !b.n ? 'kosong' : m ? m.how : 'baru',
+      n: it ? it.n : (b.n || ''),
+      qj: conv(b.q, b.s, it), hj: it ? it.hj : null, qb: null, hb: it ? it.hb : null
+    };
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { norm, score, matchItem, conv, parseSheet, parseWorkbook, parseDateText, buildSheet, buildRekap, totals, qjt, itemsFromBahan, periods, inferLibur, issues, invFormat, invNum, labelOf, hariOf, shortDate, iso, fromIso, qbOf };
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => n == null || n === '' || isNaN(n) ? '' : (+n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+const rp = n => (n < 0 ? '−' : '') + 'Rp' + Math.abs(Math.round(+n || 0)).toLocaleString('id-ID');
+const pnum = v => { if (v == null) return null; const s = String(v).trim().replace(/\s/g, ''); if (!s) return null; const t = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : (/^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s); const x = +t; return isFinite(x) ? x : null; };
+const today = () => iso(new Date());
+const clone = o => JSON.parse(JSON.stringify(o));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const SEED = JSON.parse($('#seed').textContent);
+const DEF = { hb: 10000, hk: 8000, dapur: 'CIJUJUNG', kode: 'KUI', next: 739, step: 2, minMargin: 2500000, pstart: '2027-01-01' };
+const LS = 'po-dapur-v1';
+
+const S = { docs: {}, mode: 'local', ready: false, tab: 'menu', sel: null, upload: null, sheetIx: 0, wiz: null, month: null, q: '', onlyMiss: false, confirm: null };
+
+/* ---------- data ---------- */
+const settings = () => Object.assign({}, DEF, S.docs.settings || {});
+const catalog = () => (S.docs.catalog && S.docs.catalog.items) || SEED;
+const days = () => Object.keys(S.docs).filter(k => k.startsWith('day-')).map(k => S.docs[k]).sort((a, b) => a.date < b.date ? -1 : 1);
+const dayDoc = date => S.docs['day-' + date];
+
+let col = null; const pend = {}, busy = {}, timers = {};
+function persistLocal() { try { localStorage.setItem(LS, JSON.stringify(S.docs)); } catch (e) {} }
+function save(id, data) { if (data === undefined) delete S.docs[id]; else S.docs[id] = data; persistLocal(); queue(id); }
+function queue(id) {
+  if (!col) return; pend[id] = true; clearTimeout(timers[id]);
+  timers[id] = setTimeout(() => flush(id), 700);
+}
+async function flush(id) {
+  if (busy[id]) { timers[id] = setTimeout(() => flush(id), 400); return; }
+  busy[id] = true; delete pend[id];
+  try { const d = S.docs[id]; if (d === undefined) await col.doc(id).delete(); else await col.doc(id).set(clone(d)); }
+  catch (e) { if (e && e.code === 'quota_exceeded') toast('Penyimpanan penuh. Hapus hari lama atau buat backup.'); else if (e && e.code === 'unavailable') { pend[id] = true; setTimeout(() => flush(id), 3000); } }
+  busy[id] = false;
+}
+function setSync(t) { $('#sync').textContent = t; }
+
+try { const l = JSON.parse(localStorage.getItem(LS) || 'null'); if (l && typeof l === 'object') S.docs = l; } catch (e) {}
+
+async function connect() {
+  setSync('Menghubungkan ke akun…');
+  const w = window.claude;
+  if (!w || !w.use) { S.ready = true; setSync('Tersimpan di perangkat ini'); render(); return; }
+  const t = setTimeout(() => { if (!S.ready) { S.ready = true; setSync('Belum tersambung. Data tersimpan di perangkat ini dulu.'); render(); } }, 10000);
+  try {
+    const [user, db] = await Promise.all([w.use('user'), w.use('db')]);
+    const id = user && await user.id();
+    if (!db || !id) { clearTimeout(t); S.ready = true; setSync('Tersimpan di perangkat ini'); render(); return; }
+    col = db.collection('data/users/' + id);
+    const localBefore = clone(S.docs); let first = true;
+    col.onSnapshot(snap => {
+      const seen = new Set();
+      for (const d of snap.docs) { seen.add(d.id); if (!pend[d.id] && !busy[d.id]) S.docs[d.id] = clone(d.data()); }
+      if (!snap.metadata.fromCache) {
+        for (const k of Object.keys(S.docs)) if (!seen.has(k) && !pend[k] && !busy[k]) {
+          if (first && localBefore[k]) { queue(k); continue; } // data lama dari perangkat ini ikut diunggah
+          delete S.docs[k];
+        }
+        if (first) { first = false; clearTimeout(t); S.ready = true; setSync('Tersimpan di server, sama di HP dan laptop'); }
+      }
+      persistLocal(); soft();
+    }, () => { clearTimeout(t); S.ready = true; col = null; setSync('Tersimpan di perangkat ini'); render(); });
+  } catch (e) { clearTimeout(t); S.ready = true; setSync('Tersimpan di perangkat ini'); render(); }
+}
+
+/* render ulang tanpa mengganggu kolom yang sedang diketik */
+let softWait = false;
+function soft() { const a = document.activeElement; if (a && a.closest && a.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { softWait = true; return; } render(); }
+document.addEventListener('focusout', () => setTimeout(() => { if (softWait) { softWait = false; soft(); } }, 50));
+
+function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hide'), 3500); }
+
+/* ---------- XLSX & capability ---------- */
+let xp = null;
+function loadX() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return xp || (xp = new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vendor/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => { xp = null; no(new Error('xlsx')); }; document.head.appendChild(s); }));
+}
+async function download(name, wb) {
+  const X = await loadX();
+  const buf = X.write(wb, { type: 'array', bookType: 'xlsx' });
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (dl) {
+    try { await dl.save({ filename: name, data: new Blob([buf]) }); toast('Excel tersimpan: ' + name); }
+    catch (e) { if (e && e.code !== 'declined') toast('Gagal menyimpan (' + (e.code || 'error') + ')'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf])); a.download = name; a.click();
+}
+
+/* ---------- navigasi ---------- */
+function go(tab, sel) { S.tab = tab; if (sel !== undefined) S.sel = sel; S.confirm = null; render(); window.scrollTo(0, 0); }
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) go(b.dataset.t); });
+$('#bell').addEventListener('click', () => go('cek'));
+
+function render() {
+  document.querySelectorAll('#nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.t === S.tab) || b.dataset.t === S.tab && b.setAttribute('aria-current', 'page'));
+  const n = allIssues().reduce((a, x) => a + x.list.length, 0), bell = $('#bell');
+  bell.textContent = n ? 'Perlu dicek (' + n + ')' : 'Semua aman'; bell.classList.toggle('on', allIssues().some(x => x.list.some(i => i.lvl === 'bad')));
+  const v = { menu: vMenu, po: vPO, tagihan: vTag, rekap: vRekap, barang: vBarang, lain: vLain, cek: vCek }[S.tab] || vMenu;
+  $('#app').innerHTML = v();
+  window.claude?.hot?.snapshot?.(() => ({ tab: S.tab, sel: S.sel, upload: S.upload, sheetIx: S.sheetIx, wiz: S.wiz, month: S.month }));
+}
+
+/* ---------- MENU ---------- */
+function vMenu() {
+  if (S.wiz) return vWiz();
+  const made = days().slice().reverse();
+  let h = `<h2>Upload menu</h2><p class="lead">Kirim Excel menu mingguan atau foto menu. Aplikasi membaca porsi dan bahan setiap hari, lalu Anda konfirmasi sebelum PO dan tagihan dibuat.</p>
+  <div class="drop">
+    <div class="up"><b>Excel menu</b><small>Misalnya file MENU CIJUJUNG, sheet per minggu.</small><button class="btn pri" data-a="pickx">Pilih file Excel</button></div>
+    <div class="up" id="photoBox"><b>Foto menu</b><small>Foto satu atau beberapa halaman menu. Dibaca oleh Claude, hasilnya dicek dulu.</small><button class="btn" data-a="pickp">Pilih foto</button></div>
+  </div>`;
+  if (S.busy) h += `<div class="note">${esc(S.busy)}</div>`;
+  const U = S.upload;
+  if (U && U.sheets.length) {
+    const sh = U.sheets[S.sheetIx] || U.sheets[0];
+    h += `<h3>${esc(U.name)}</h3>`;
+    if (U.sheets.length > 1) h += `<label class="f" style="max-width:420px">Sheet minggu<select class="in" data-a="sheet">${U.sheets.map((s, i) => `<option value="${i}" ${i === S.sheetIx ? 'selected' : ''}>${esc(s.sheet)}</option>`).join('')}</select></label>`;
+    if (U.photo) h += `<div class="note w">Hasil baca foto. Cek angka porsi dan jumlah bahan sebelum dibuat.</div>`;
+    h += `<p class="muted">Pilih hari yang mau dibuat PO dan tagihannya.</p><div class="grid">` + sh.days.map((d, i) => {
+      const ex = dayDoc(d.date);
+      return `<button class="card click" data-a="wiz" data-i="${i}"><b>${esc(d.label)}</b><br><span class="muted">${esc(d.menu.slice(1, 4).join(', ') || '-')}</span><br>
+      Porsi ${fmt(d.besar)} besar · ${fmt(d.kecil)} kecil · ${d.bahan.length} bahan<br>${ex ? '<span class="chip ok">Sudah dibuat</span>' : '<span class="chip cek">Belum dibuat</span>'}</button>`;
+    }).join('') + `</div>`;
+  }
+  if (made.length) {
+    h += `<h3>Sudah dibuat</h3><div class="grid">` + made.slice(0, 12).map(d => { const t = totals(d, settings()); return `<button class="card click" data-a="open" data-d="${d.date}"><b>${esc(labelOf(d.date))}</b><br><span class="muted">${esc((d.menu || []).slice(1, 4).join(', '))}</span><br>Tagihan ${rp(t.jual)} · margin ${rp(t.margin)}</button>`; }).join('') + `</div>`;
+  }
+  return h;
+}
+
+function startWiz(d) {
+  S.wiz = { step: 1, date: d.date, label: d.label, menu: d.menu.slice(), sekolah: d.sekolah, on: d.sekolah.length ? inferLibur(d.sekolah, d.besar, d.kecil) : null, besar: d.besar, kecil: d.kecil, items: itemsFromBahan(d.bahan, catalog()), photo: !!(S.upload && S.upload.photo) };
+  render(); window.scrollTo(0, 0);
+}
+
+function vWiz() {
+  const W = S.wiz, set = settings();
+  const st = ['Konfirmasi porsi', 'Konfirmasi menu & bahan', 'Selesai'];
+  let h = `<div class="row" style="justify-content:space-between"><h2>${esc(W.label)}</h2><button class="btn ghost sm" data-a="wizx">Batal</button></div>
+  <div class="steps">${st.map((s, i) => `<span class="${i + 1 === W.step ? 'on' : i + 1 < W.step ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div>`;
+  const ang = (+W.besar || 0) * set.hb + (+W.kecil || 0) * set.hk;
+  if (W.step === 1) {
+    h += `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))">
+      <label class="f">Tanggal<input class="in" type="date" id="w-date" value="${W.date}"></label>
+      <label class="f">Porsi besar (× ${rp(set.hb)})<input class="in" inputmode="numeric" id="w-besar" value="${W.besar ?? ''}"></label>
+      <label class="f">Porsi kecil (× ${rp(set.hk)})<input class="in" inputmode="numeric" id="w-kecil" value="${W.kecil ?? ''}"></label>
+    </div>
+    <div class="kpis"><div class="kpi"><span>Total porsi</span><b id="w-tp">${fmt((+W.besar || 0) + (+W.kecil || 0))}</b></div><div class="kpi em"><span>Anggaran patokan</span><b id="w-ang">${rp(ang)}</b></div></div>
+    <label class="f">Menu hari ini (satu per baris)<textarea class="in" id="w-menu" rows="5">${esc(W.menu.join('\n'))}</textarea></label>`;
+    if (W.sekolah && W.sekolah.length) h += `<h3>Sekolah hari ini</h3><p class="muted">Hilangkan centang sekolah yang libur, porsi dan anggaran langsung dihitung ulang.${W.on ? '' : ' Total dari file tidak cocok dengan rincian sekolah, jadi porsi diisi dari total file.'}</p><div class="scroll"><table><thead><tr><th>Masuk</th><th>Sekolah / posyandu</th><th class="n">Besar</th><th class="n">Kecil</th></tr></thead><tbody>${W.sekolah.map((s, i) => `<tr><td><input type="checkbox" data-sk="${i}" ${!W.on || W.on[i] ? 'checked' : ''} aria-label="Masuk" style="width:22px;height:22px"></td><td>${esc(s[0])}</td><td class="n">${fmt(s[1])}</td><td class="n">${fmt(s[2])}</td></tr>`).join('')}</tbody></table></div>`;
+    h += `<div class="row" style="margin-top:16px"><button class="btn pri" data-a="w2">Lanjut ke bahan</button></div>`;
+    return h;
+  }
+  if (W.step === 2) {
+    const flags = W.items.filter(i => i.how === 'baru' || i.how === 'kosong').length, cek = W.items.filter(i => i.how === 'cek').length;
+    h += `<p class="lead">Kolom kiri dari menu. Kolom kanan nama barang di tagihan beserta qty dan harganya. Qty sudah dikonversi ke kemasan (contoh: minyak liter ke @2L).</p>`;
+    if (flags) h += `<div class="note p">${flags} bahan belum ada di list barang atau namanya kosong. Ketik nama barangnya dan isi harga, nanti otomatis masuk list barang.</div>`;
+    if (cek) h += `<div class="note w">${cek} bahan dicocokkan otomatis dengan nama yang mirip. Mohon dicek.</div>`;
+    h += `<div id="wiss">${wizIss()}</div>`;
+    h += `<div class="scroll"><table class="t"><thead><tr><th>Dari menu</th><th>Status</th><th>Barang di tagihan</th><th class="n">Qty</th><th class="n">Harga jual</th><th class="n">Harga beli</th><th class="n">Jumlah</th><th></th></tr></thead><tbody>
+    ${W.items.map(it => `<tr data-r="${it.id}"><td class="mn">${esc(it.mn || '(nama kosong)')}<br>${it.mq != null ? fmt(it.mq) + ' ' + esc(it.ms || '') : ''}</td>
+      <td>${chip(it.how)}</td>
+      <td><input class="nm" list="catlist" data-f="n" value="${esc(it.n)}" aria-label="Barang"></td>
+      <td><input class="num" inputmode="decimal" data-f="qj" value="${fmt(it.qj)}" aria-label="Qty"></td>
+      <td><input class="num" inputmode="numeric" data-f="hj" value="${fmt(it.hj)}" aria-label="Harga jual"></td>
+      <td><input class="num ${it.hb == null ? 'miss' : ''}" inputmode="numeric" data-f="hb" value="${fmt(it.hb)}" aria-label="Harga beli" placeholder="isi"></td>
+      <td class="n" data-o="j">${rp((+it.qj || 0) * (+it.hj || 0))}</td>
+      <td><button class="btn ghost sm" data-a="wdel" aria-label="Hapus baris">✕</button></td></tr>`).join('')}
+    </tbody></table></div>${datalist()}
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-a="wadd">+ Tambah barang</button><button class="btn ghost sm" data-a="w1">Kembali ke porsi</button></div>
+    <div class="bar" id="wbar">${wizBar()}</div>`;
+    return h;
+  }
+  return h;
+}
+function wizIss() { const W = S.wiz; const L = issues({ date: W.date, besar: W.besar, kecil: W.kecil, items: W.items.filter(i => (i.n || '').trim()) }, settings(), catalog(), null).filter(i => !/belum ada di list barang/.test(i.m)); return issBox(L); }
+function chip(how) { return { cocok: '<span class="chip ok">Cocok</span>', cek: '<span class="chip cek">Cek</span>', baru: '<span class="chip baru">Barang baru</span>', kosong: '<span class="chip kosong">Nama kosong</span>', manual: '<span class="chip ok">Diisi</span>' }[how] || ''; }
+function datalist() { return `<datalist id="catlist">${catalog().map(c => `<option value="${esc(c.n)}"></option>`).join('')}</datalist>`; }
+function wizBar() {
+  const W = S.wiz, set = settings(); const t = totals({ besar: W.besar, kecil: W.kecil, items: W.items }, set);
+  return `<div>Anggaran patokan<b>${rp(t.ang)}</b></div><div>Tagihan<b>${rp(t.jual)}</b></div><div>${t.lebih > 0 ? 'Lebih dari anggaran' : 'Kurang dari anggaran'}<b class="${t.lebih > 0 ? 'lebih' : 'kurang'}">${rp(Math.abs(t.lebih))}</b></div><div>Pembelian${t.kosong ? ` (${t.kosong} tanpa harga beli)` : ''}<b>${rp(t.beli)}</b></div><div>Margin${t.margin < set.minMargin ? ' (di bawah minimal)' : ''}<b class="${t.margin < set.minMargin ? 'neg' : ''}">${rp(t.margin)}</b></div><button class="btn pri" data-a="wmake" style="margin-left:auto">Buat PO &amp; Tagihan</button>`;
+}
+
+function wizMake() {
+  const W = S.wiz, set = settings();
+  const items = W.items.filter(i => (i.n || '').trim());
+  if (!items.length) { toast('Belum ada barang'); return; }
+  // pelajari: barang baru masuk list, nama menu jadi alias
+  const cat = clone(catalog()); let added = 0;
+  for (const it of items) {
+    const nm = norm(it.n); let c = cat.find(x => norm(x.n) === nm);
+    if (!c) { c = { id: 'b' + uid(), n: nm, m: [], ms: it.ms || '', isi: 1, bul: 0, hj: it.hj ?? null, hb: it.hb ?? null, c: 0 }; cat.push(c); added++; }
+    else { if (c.hj == null && it.hj != null) c.hj = it.hj; if (c.hb == null && it.hb != null) c.hb = it.hb; }
+    c.c = (c.c || 0) + 1;
+    if (it.mn && norm(it.mn) !== nm) {
+      const a = norm(it.mn);
+      for (const o of cat) if (o !== c && o.m) o.m = o.m.filter(x => norm(x) !== a);
+      if (!c.m.includes(a)) c.m.push(a);
+    }
+    it.n = nm;
+  }
+  save('catalog', { items: cat });
+  const old = dayDoc(W.date);
+  let inv = old && old.inv;
+  if (!inv) { const n = nextInv(); inv = invFormat(n, W.date, set); save('settings', Object.assign({}, S.docs.settings || {}, { next: n + (+set.step || 2) })); }
+  const doc = { date: W.date, menu: W.menu, sekolah: (W.sekolah || []).map((s, i) => [s[0], s[1], s[2], !W.on || W.on[i] ? 1 : 0]), besar: +W.besar || 0, kecil: +W.kecil || 0, inv, items: items.map(i => ({ id: i.id, n: i.n, mn: i.mn || '', mq: i.mq ?? null, ms: i.ms || '', qj: i.qj ?? null, qt: null, hj: i.hj ?? null, qb: null, hb: i.hb ?? null })), dibuat: new Date().toISOString() };
+  save('day-' + W.date, doc);
+  S.wiz = null; const tm = totals(doc, set);
+  toast(tm.margin < set.minMargin ? 'PERHATIAN: margin ' + rp(tm.margin) + ' di bawah minimal ' + rp(set.minMargin) : 'PO dan tagihan dibuat' + (added ? `. ${added} barang baru masuk list barang` : '')); go('po', W.date);
+}
+function nextInv() { const set = settings(); let mx = 0; for (const d of days()) { const n = invNum(d.inv); if (n > mx) mx = n; } return Math.max(+set.next || 1, mx ? mx + (+set.step || 2) : 0); }
+
+/* ---------- notifikasi ---------- */
+function allIssues() { const set = settings(), cat = catalog(), ds = days(); return ds.slice().reverse().map(d => ({ d, list: issues(d, set, cat, ds) })).filter(x => x.list.length); }
+function issBox(list) { return list.length ? `<ul class="iss">${list.map(i => `<li class="${i.lvl}">${esc(i.m)}</li>`).join('')}</ul>` : ''; }
+function vCek() {
+  const A = allIssues();
+  let h = `<h2>Perlu dicek</h2><p class="lead">Kesalahan, harga yang tidak biasa, dan margin di bawah minimal ${rp(settings().minMargin)} per hari.</p>`;
+  if (!A.length) return h + `<div class="note">Tidak ada yang perlu dicek.</div>`;
+  return h + A.map(x => `<div class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>${esc(labelOf(x.d.date))}</b><button class="btn sm" data-a="open" data-d="${x.d.date}">Buka PO</button></div>${issBox(x.list)}</div>`).join('');
+}
+
+/* ---------- PO ---------- */
+function pickDay() {
+  const ds = days(); if (!ds.length) return null;
+  if (!S.sel || !dayDoc(S.sel)) S.sel = ds[ds.length - 1].date;
+  return dayDoc(S.sel);
+}
+function daySelect() {
+  return `<label class="f" style="max-width:360px">Hari<select class="in" data-a="day">${days().slice().reverse().map(d => `<option value="${d.date}" ${d.date === S.sel ? 'selected' : ''}>${esc(labelOf(d.date))}</option>`).join('')}</select></label>`;
+}
+const emptyDays = () => `<div class="note">Belum ada PO. Mulai dari bagian <b>Menu</b>: upload menu, konfirmasi porsi dan bahan, lalu buat PO &amp; tagihan.</div><button class="btn pri" data-a="tomenu">Ke bagian Menu</button>`;
+
+function vPO() {
+  const d = pickDay(); if (!d) return `<h2>PO</h2>` + emptyDays();
+  const set = settings(), t = totals(d, set);
+  let h = `<h2>PO ${esc(labelOf(d.date))}</h2><p class="lead">Untuk Anda sendiri: harga jual ke dapur dan harga beli, sehingga terlihat untungnya. Qty di tagihan = qty menu + tambahan. Isi kolom <b>Tambahan</b> kalau dapur minta kiriman tambahan karena kurang bahan saat masak.</p>
+  <div class="row">${daySelect()}<label class="f" style="width:150px">Porsi besar<input class="in" inputmode="numeric" data-dayf="besar" value="${d.besar}"></label><label class="f" style="width:150px">Porsi kecil<input class="in" inputmode="numeric" data-dayf="kecil" value="${d.kecil}"></label></div>
+  <div class="kpis" id="pokpi">${poKpi(t)}</div>`;
+  h += `<div id="poiss">${poIss(d)}</div>`;
+  h += `<div class="scroll"><table class="t" id="potab"><thead><tr><th>Item</th><th class="n">Qty menu</th><th class="n">Tambahan</th><th class="n">Harga jual</th><th class="n">Jumlah jual</th><th class="n">Qty beli</th><th class="n">Harga beli</th><th class="n">Jumlah beli</th><th class="n">Selisih</th><th></th></tr></thead><tbody>
+  ${d.items.map(it => poRow(it)).join('')}</tbody></table></div>${datalist()}
+  <div class="row" style="margin-top:12px"><button class="btn sm" data-a="padd">+ Tambah barang</button></div>
+  <h3>Unduh</h3><div class="row"><button class="btn pri" data-a="xpo" data-w="day">Excel PO hari ini</button><button class="btn" data-a="xpo" data-w="week">Excel PO seminggu</button><button class="btn" data-a="xpo" data-w="per">Excel PO 1 periode</button><button class="btn pink" data-a="totag">Lihat tagihan</button></div>
+  <h3>Hapus</h3><div class="row">${S.confirm === 'del' ? `<span class="confirm">Hapus PO dan tagihan hari ini? <button class="btn sm" data-a="delyes">Ya, hapus</button><button class="btn sm ghost" data-a="delno">Batal</button></span>` : `<button class="btn ghost sm" data-a="del">Hapus hari ini</button>`}</div>`;
+  return h;
+}
+function poIss(d) { const set = settings(), t = totals(d, set); return (t.margin < set.minMargin ? `<div class="alert">Margin hari ini ${rp(t.margin)}, di bawah minimal ${rp(set.minMargin)}.</div>` : '') + issBox(issues(d, set, catalog(), days()).filter(i => !/^Margin /.test(i.m))); }
+function poKpi(t) { return `<div class="kpi"><span>Anggaran patokan</span><b>${rp(t.ang)}</b></div><div class="kpi pk"><span>Tagihan ke dapur</span><b>${rp(t.jual)}</b></div><div class="kpi"><span>Pembelian</span><b>${rp(t.beli)}</b></div><div class="kpi ${t.margin < settings().minMargin ? 'pk' : 'em'}"><span>Untung${t.margin < settings().minMargin ? ' (di bawah minimal)' : ''}</span><b>${rp(t.margin)}</b></div><div class="kpi"><span>${t.lebih > 0 ? 'Lebih dari anggaran' : 'Kurang dari anggaran'}</span><b class="${t.lebih > 0 ? 'lebih' : 'kurang'}">${rp(Math.abs(t.lebih))}</b></div>`; }
+function poRow(it) {
+  const qb = qbOf(it), j = qjt(it) * (+it.hj || 0), b = (+qb || 0) * (+it.hb || 0);
+  return `<tr data-r="${it.id}"><td><input class="nm" list="catlist" data-f="n" value="${esc(it.n)}" aria-label="Item"></td>
+  <td><input class="num" inputmode="decimal" data-f="qj" value="${fmt(it.qj)}" aria-label="Qty menu"></td>
+  <td><input class="num" inputmode="decimal" data-f="qt" value="${it.qt ? fmt(it.qt) : ''}" placeholder="0" aria-label="Tambahan dikirim"></td>
+  <td><input class="num" inputmode="numeric" data-f="hj" value="${fmt(it.hj)}" aria-label="Harga jual"></td>
+  <td class="n" data-o="j">${rp(j)}</td>
+  <td><input class="num" inputmode="decimal" data-f="qb" value="${it.qb == null ? '' : fmt(it.qb)}" placeholder="${fmt(qjt(it))}" aria-label="Qty beli"></td>
+  <td><input class="num ${it.hb == null ? 'miss' : ''}" inputmode="numeric" data-f="hb" value="${fmt(it.hb)}" placeholder="isi" aria-label="Harga beli"></td>
+  <td class="n" data-o="b">${rp(b)}</td><td class="n ${j - b < 0 ? 'neg' : ''}" data-o="s">${rp(j - b)}</td>
+  <td><button class="btn ghost sm" data-a="pdel" aria-label="Hapus baris">✕</button></td></tr>`;
+}
+
+/* ---------- TAGIHAN ---------- */
+function vTag() {
+  const d = pickDay(); if (!d) return `<h2>Tagihan</h2>` + emptyDays();
+  const set = settings(), t = totals(d, set);
+  return `<h2>Tagihan</h2><p class="lead">Yang ditagihkan ke dapur: nama barang lengkap dengan merk, qty, harga jual. Qty diubah di bagian PO.</p>
+  <div class="row">${daySelect()}<label class="f" style="width:260px">Nomor tagihan<input class="in" data-dayf="inv" value="${esc(d.inv || '')}"></label></div>
+  <div class="inv" style="margin-top:14px">
+    <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3>TAGIHAN BAHAN BAKU</h3><div class="muted">Dapur ${esc(set.dapur)}</div></div><div style="text-align:right"><b>${esc(d.inv || '')}</b><br>${esc(labelOf(d.date))}<br>Menu ${esc(hariOf(d.date))}</div></div>
+    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>No</th><th>Item</th><th class="n">Qty</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>
+    ${d.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.n)}</td><td class="n">${fmt(qjt(it))}${+it.qt ? ` <span class="muted">(+${fmt(it.qt)})</span>` : ''}</td><td class="n">${rp(it.hj)}</td><td class="n">${rp(qjt(it) * (+it.hj || 0))}</td></tr>`).join('')}
+    <tr class="tot"><td></td><td>TOTAL</td><td></td><td></td><td class="n">${rp(t.jual)}</td></tr></tbody></table></div>
+    <p class="muted" style="margin:10px 0 0">Anggaran patokan ${fmt(d.besar)} × ${rp(set.hb)} + ${fmt(d.kecil)} × ${rp(set.hk)} = <b>${rp(t.ang)}</b>. ${t.lebih > 0 ? `Lebih <b class="lebih">${rp(t.lebih)}</b>` : `Kurang <b class="kurang">${rp(-t.lebih)}</b>`} dari anggaran.</p>
+  </div>
+  <h3>Unduh</h3><div class="row"><button class="btn pri" data-a="xtag" data-w="day">Excel tagihan hari ini</button><button class="btn" data-a="xtag" data-w="week">Excel tagihan seminggu</button><button class="btn" data-a="xtag" data-w="per">Excel tagihan 1 periode</button><button class="btn ghost" data-a="topo">Ubah di PO</button></div>`;
+}
+
+/* ---------- REKAP ---------- */
+function weekKey(date) { const d = fromIso(date); const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(m); }
+function vRekap() {
+  const ds = days(); if (!ds.length) return `<h2>Rekap keuangan</h2>` + emptyDays();
+  const set = settings(), P = periods(ds, set);
+  const keys = [...new Set(ds.map(d => P[d.date].key))].sort().reverse();
+  if (!S.month || !keys.includes(S.month)) S.month = keys[0];
+  const md = ds.filter(d => P[d.date].key === S.month), lab = P[md[0].date].label;
+  const tt = md.map(d => ({ d, t: totals(d, set) }));
+  const sum = k => tt.reduce((a, x) => a + x.t[k], 0);
+  const lebih = tt.reduce((a, x) => a + Math.max(0, x.t.lebih), 0), kurang = tt.reduce((a, x) => a + Math.max(0, -x.t.lebih), 0);
+  const low = tt.filter(x => x.t.margin < set.minMargin).length;
+  const lk = v => v > 0 ? `<span class="lebih">+${rp(v)}</span>` : v < 0 ? `<span class="kurang">−${rp(-v)}</span>` : rp(0);
+  let h = `<h2>Rekap ${esc(lab)}</h2><p class="lead">${md.length} dari 10 hari. Per hari: anggaran, tagihan, pembelian, margin. <span class="lebih">Merah</span> = tagihan lebih dari anggaran, <span class="kurang">biru</span> = kurang dari anggaran.</p>
+  <label class="f" style="max-width:300px">Periode<select class="in" data-a="month">${keys.map(k => { const d = ds.find(x => P[x.date].key === k); return `<option value="${k}" ${k === S.month ? 'selected' : ''}>${esc(P[d.date].label)}</option>`; }).join('')}</select></label>
+  ${low ? `<div class="alert">${low} hari dengan margin di bawah minimal ${rp(set.minMargin)}.</div>` : ''}
+  <div class="kpis"><div class="kpi"><span>Total anggaran</span><b>${rp(sum('ang'))}</b></div><div class="kpi pk"><span>Total tagihan</span><b>${rp(sum('jual'))}</b></div><div class="kpi"><span>Total pembelian</span><b>${rp(sum('beli'))}</b></div><div class="kpi em"><span>Total margin</span><b>${rp(sum('margin'))}</b></div></div>
+  <div class="kpis"><div class="kpi"><span>Kelebihan dari anggaran</span><b class="lebih">${rp(lebih)}</b></div><div class="kpi"><span>Kekurangan dari anggaran</span><b class="kurang">${rp(kurang)}</b></div><div class="kpi"><span>Rata-rata margin per hari</span><b class="${md.length && sum('margin') / md.length < set.minMargin ? 'neg' : ''}">${rp(md.length ? sum('margin') / md.length : 0)}</b></div></div>`;
+  const mx = Math.max(1, set.minMargin, ...tt.map(x => Math.abs(x.t.margin)));
+  h += `<h3>Margin harian (garis minimal ${rp(set.minMargin)})</h3><div class="bars">${tt.map(x => `<div class="b"><span>${esc(hariOf(x.d.date).slice(0, 3))} ${x.d.date.slice(8)}/${x.d.date.slice(5, 7)}</span><span style="position:relative"><i class="${x.t.margin < set.minMargin ? 'neg' : ''}" style="width:${Math.max(0, x.t.margin) / mx * 100}%"></i><s style="position:absolute;top:-3px;bottom:-3px;left:${set.minMargin / mx * 100}%;border-left:2px dashed var(--ink)"></s></span><span style="text-align:right" class="${x.t.margin < set.minMargin ? 'neg' : ''}">${rp(x.t.margin)}</span></div>`).join('')}</div>`;
+  h += `<h3>Rincian</h3><div class="scroll"><table><thead><tr><th>Tanggal</th><th>No tagihan</th><th class="n">Porsi</th><th class="n">Anggaran</th><th class="n">Tagihan</th><th class="n">Lebih / kurang</th><th class="n">Pembelian</th><th class="n">Margin</th></tr></thead><tbody>`;
+  let wk = null, w = { a: 0, j: 0, b: 0, m: 0 };
+  const wrow = () => `<tr class="wk"><td colspan="3">Minggu ${esc(shortDate(wk))}</td><td class="n">${rp(w.a)}</td><td class="n">${rp(w.j)}</td><td class="n">${lk(w.j - w.a)}</td><td class="n">${rp(w.b)}</td><td class="n">${rp(w.m)}</td></tr>`;
+  for (const x of tt) {
+    const k = weekKey(x.d.date);
+    if (wk && k !== wk) { h += wrow(); w = { a: 0, j: 0, b: 0, m: 0 }; }
+    wk = k; w.a += x.t.ang; w.j += x.t.jual; w.b += x.t.beli; w.m += x.t.margin;
+    h += `<tr><td><button class="btn ghost sm" data-a="open" data-d="${x.d.date}">${esc(hariOf(x.d.date).slice(0, 3))} ${esc(shortDate(x.d.date))}</button></td><td>${esc(x.d.inv || '')}</td><td class="n">${fmt(x.d.besar + x.d.kecil)}</td><td class="n">${rp(x.t.ang)}</td><td class="n">${rp(x.t.jual)}</td><td class="n">${lk(x.t.lebih)}</td><td class="n">${rp(x.t.beli)}${x.t.kosong ? ' *' : ''}</td><td class="n ${x.t.margin < set.minMargin ? 'neg' : ''}">${rp(x.t.margin)}</td></tr>`;
+  }
+  if (wk) h += wrow();
+  h += `<tr class="tot"><td colspan="3">Total periode</td><td class="n">${rp(sum('ang'))}</td><td class="n">${rp(sum('jual'))}</td><td class="n">${lk(sum('lebih'))}</td><td class="n">${rp(sum('beli'))}</td><td class="n">${rp(sum('margin'))}</td></tr></tbody></table></div>`;
+  if (tt.some(x => x.t.kosong)) h += `<p class="muted">* ada barang tanpa harga beli, pembelian dihitung tanpa barang itu.</p>`;
+  h += `<div class="row" style="margin-top:12px"><button class="btn pri" data-a="xrekap">Excel rekap periode ini</button></div>`;
+  return h;
+}
+
+/* ---------- LIST BARANG ---------- */
+function vBarang() {
+  const cat = catalog(), q = norm(S.q);
+  const list = cat.filter(c => (!q || norm(c.n).includes(q) || (c.m || []).some(a => norm(a).includes(q))) && (!S.onlyMiss || c.hb == null || c.hj == null));
+  const miss = cat.filter(c => c.hb == null).length;
+  return `<h2>List barang</h2><p class="lead">Patokan harga untuk PO dan tagihan. Ubah harga di sini, PO berikutnya otomatis pakai harga baru. PO yang sudah dibuat tidak berubah.</p>
+  <div class="row"><label class="f" style="flex:1;min-width:220px">Cari<input class="in" id="bq" value="${esc(S.q)}" placeholder="Nama barang atau nama di menu"></label>
+  <label class="row" style="gap:6px;min-height:44px"><input type="checkbox" id="bmiss" ${S.onlyMiss ? 'checked' : ''}> Harga beli kosong (${miss})</label>
+  <button class="btn pri" data-a="badd">+ Tambah barang</button></div>
+  <p class="muted">${list.length} dari ${cat.length} barang. "Isi kemasan" = berapa satuan menu dalam 1 kemasan (contoh: minyak @2L = 2 liter, tepung @500GR = 0,5 kg, beras 1 karung = 50 kg).</p>
+  <div class="scroll"><table class="t" id="btab"><thead><tr><th>Nama di tagihan</th><th>Nama di menu</th><th>Satuan menu</th><th class="n">Isi kemasan</th><th>Pembulatan</th><th class="n">Harga beli</th><th class="n">Harga jual</th><th class="n">Untung/unit</th><th></th></tr></thead><tbody>
+  ${list.map(c => `<tr data-c="${c.id}"><td><input class="nm" data-g="n" value="${esc(c.n)}" aria-label="Nama"></td>
+  <td><input style="min-width:180px" data-g="m" value="${esc((c.m || []).join(', '))}" aria-label="Nama di menu"></td>
+  <td><input style="width:90px" data-g="ms" value="${esc(c.ms || '')}" aria-label="Satuan menu"></td>
+  <td><input class="num" inputmode="decimal" data-g="isi" value="${fmt(c.isi ?? 1)}" aria-label="Isi kemasan"></td>
+  <td><select data-g="bul" aria-label="Pembulatan" style="min-height:40px;border:1px solid var(--line);border-radius:7px;background:var(--bg)"><option value="0" ${!+c.bul ? 'selected' : ''}>Otomatis</option><option value="1" ${+c.bul === 1 ? 'selected' : ''}>Naik ke 1</option><option value="0.5" ${+c.bul === 0.5 ? 'selected' : ''}>Naik ke 0,5</option></select></td>
+  <td><input class="num ${c.hb == null ? 'miss' : ''}" inputmode="numeric" data-g="hb" value="${fmt(c.hb)}" placeholder="isi" aria-label="Harga beli"></td>
+  <td><input class="num ${c.hj == null ? 'miss' : ''}" inputmode="numeric" data-g="hj" value="${fmt(c.hj)}" placeholder="isi" aria-label="Harga jual"></td>
+  <td class="n" data-o="u">${c.hj != null && c.hb != null ? rp(c.hj - c.hb) : '-'}</td>
+  <td>${S.confirm === 'b' + c.id ? `<span class="confirm">Hapus? <button class="btn sm" data-a="bdelyes">Ya</button><button class="btn sm ghost" data-a="delno">Batal</button></span>` : `<button class="btn ghost sm" data-a="bdel" aria-label="Hapus barang">✕</button>`}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+/* ---------- LAINNYA ---------- */
+function vLain() {
+  const s = settings();
+  return `<h2>Lainnya</h2><h3>Pengaturan</h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))">
+  <label class="f">Harga porsi besar<input class="in" inputmode="numeric" data-s="hb" value="${fmt(s.hb)}"></label>
+  <label class="f">Harga porsi kecil<input class="in" inputmode="numeric" data-s="hk" value="${fmt(s.hk)}"></label>
+  <label class="f">Nama dapur<input class="in" data-s="dapur" value="${esc(s.dapur)}"></label>
+  <label class="f">Kode tagihan<input class="in" data-s="kode" value="${esc(s.kode)}"></label>
+  <label class="f">Nomor tagihan berikutnya<input class="in" inputmode="numeric" data-s="next" value="${nextInv()}"></label>
+  <label class="f">Nomor naik setiap hari<input class="in" inputmode="numeric" data-s="step" value="${s.step}"></label>
+  <label class="f">Margin minimal per hari<input class="in" inputmode="numeric" data-s="minMargin" value="${fmt(s.minMargin)}"></label>
+  <label class="f">Periode 1 mulai tanggal<input class="in" type="date" data-s="pstart" value="${esc(s.pstart)}"></label></div>
+  <p class="muted">1 periode = 10 hari sekolah (Senin–Jumat, 2 minggu). Hari ke-11 otomatis masuk periode berikutnya, jadi minggu libur tidak ikut terhitung. Data sebelum tanggal mulai dicatat sebagai uji coba.</p>
+  <p class="muted">Contoh nomor berikutnya: ${esc(invFormat(nextInv(), today(), s))}</p>
+  <h3>Cadangan data</h3><p class="muted">Simpan semua PO, tagihan, dan list barang ke satu file. Bisa dipulihkan kapan saja.</p>
+  <div class="row"><button class="btn" data-a="bak">Unduh cadangan</button><button class="btn ghost" data-a="pickj">Pulihkan dari file</button></div>
+  ${S.restore ? `<div class="note p">File berisi ${S.restore.n} hari. Semua data sekarang akan diganti. <button class="btn sm" data-a="resyes">Ganti data</button> <button class="btn sm ghost" data-a="resno">Batal</button></div>` : ''}`;
+}
+
+/* ---------- event klik ---------- */
+$('#app').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.tagName === 'SELECT') return;
+  const a = b.dataset.a, tr = b.closest('tr');
+  if (a === 'pickx') $('#fx').click();
+  else if (a === 'pickp') $('#fp').click();
+  else if (a === 'pickj') $('#fj').click();
+  else if (a === 'wiz') startWiz(S.upload.sheets[S.sheetIx].days[+b.dataset.i]);
+  else if (a === 'wizx') { S.wiz = null; render(); }
+  else if (a === 'w2') { readStep1(); S.wiz.step = 2; render(); window.scrollTo(0, 0); }
+  else if (a === 'w1') { S.wiz.step = 1; render(); }
+  else if (a === 'wadd') { S.wiz.items.push({ id: 'r' + uid(), mn: '', mq: null, ms: '', how: 'manual', n: '', qj: null, hj: null, qb: null, hb: null }); render(); }
+  else if (a === 'wdel') { S.wiz.items = S.wiz.items.filter(i => i.id !== tr.dataset.r); render(); }
+  else if (a === 'wmake') wizMake();
+  else if (a === 'open') go('po', b.dataset.d);
+  else if (a === 'tomenu') go('menu');
+  else if (a === 'totag') go('tagihan');
+  else if (a === 'topo') go('po');
+  else if (a === 'padd') { const d = clone(pickDay()); d.items.push({ id: 'r' + uid(), n: '', qj: null, hj: null, qb: null, hb: null }); save('day-' + d.date, d); render(); }
+  else if (a === 'pdel') { const d = clone(pickDay()); d.items = d.items.filter(i => i.id !== tr.dataset.r); save('day-' + d.date, d); render(); }
+  else if (a === 'del') { S.confirm = 'del'; render(); }
+  else if (a === 'delno') { S.confirm = null; render(); }
+  else if (a === 'delyes') { save('day-' + S.sel, undefined); S.sel = null; S.confirm = null; toast('Hari dihapus'); render(); }
+  else if (a === 'xpo' || a === 'xtag') exportDays(a === 'xpo' ? 'po' : 'tagihan', b.dataset.w);
+  else if (a === 'xrekap') exportRekap();
+  else if (a === 'badd') { const cat = clone(catalog()); const c = { id: 'b' + uid(), n: 'BARANG BARU', m: [], ms: 'KG', isi: 1, bul: 0, hj: null, hb: null, c: 0 }; cat.unshift(c); save('catalog', { items: cat }); S.q = ''; S.onlyMiss = false; render(); const i = document.querySelector(`tr[data-c="${c.id}"] input`); i && (i.focus(), i.select()); }
+  else if (a === 'bdel') { S.confirm = 'b' + tr.dataset.c; render(); }
+  else if (a === 'bdelyes') { const cat = clone(catalog()).filter(c => c.id !== tr.dataset.c); save('catalog', { items: cat }); S.confirm = null; render(); }
+  else if (a === 'bak') { const data = JSON.stringify({ app: 'po-dapur', v: 1, docs: S.docs }, null, 1); const dl = window.claude?.use ? await window.claude.use('downloads') : null; const name = 'po-dapur-cadangan-' + today() + '.json'; if (dl) { try { await dl.save({ filename: name, data }); toast('Cadangan tersimpan'); } catch (er) { if (er?.code !== 'declined') toast('Gagal menyimpan'); } } else { const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([data])); l.download = name; l.click(); } }
+  else if (a === 'resyes') { const docs = S.restore.docs; for (const k of Object.keys(S.docs)) if (!(k in docs)) save(k, undefined); for (const k of Object.keys(docs)) save(k, docs[k]); S.restore = null; toast('Data dipulihkan'); render(); }
+  else if (a === 'resno') { S.restore = null; render(); }
+});
+
+$('#app').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.a === 'sheet') { S.sheetIx = +t.value; render(); }
+  else if (t.dataset.a === 'day') { S.sel = t.value; S.confirm = null; render(); }
+  else if (t.dataset.a === 'month') { S.month = t.value; render(); }
+  else if (t.dataset.sk != null && S.wiz) { const W = S.wiz; if (!W.on) W.on = W.sekolah.map(() => true); W.on[+t.dataset.sk] = t.checked; W.besar = W.sekolah.reduce((a, s, i) => a + (W.on[i] ? s[1] : 0), 0); W.kecil = W.sekolah.reduce((a, s, i) => a + (W.on[i] ? s[2] : 0), 0); render(); }
+  else if (t.id === 'bmiss') { S.onlyMiss = t.checked; render(); }
+  else if (t.dataset.g === 'bul') editCat(t);
+  else if (t.dataset.f === 'n') nameChosen(t);
+  else if (t.dataset.s) saveSet(t);
+  else if (t.dataset.dayf) { const d = clone(pickDay()); const f = t.dataset.dayf; d[f] = f === 'inv' ? t.value.trim() : (pnum(t.value) || 0); save('day-' + d.date, d); if (f !== 'inv') { const k = $('#pokpi'); if (k) k.innerHTML = poKpi(totals(d, settings())); } }
+});
+
+$('#app').addEventListener('input', e => {
+  const t = e.target;
+  if (S.wiz && S.wiz.step === 1 && /^w-(besar|kecil)$/.test(t.id)) { readStep1(); const set = settings(); $('#w-tp').textContent = fmt((+S.wiz.besar || 0) + (+S.wiz.kecil || 0)); $('#w-ang').textContent = rp((+S.wiz.besar || 0) * set.hb + (+S.wiz.kecil || 0) * set.hk); return; }
+  if (t.id === 'w-menu' || t.id === 'w-date') { readStep1(); return; }
+  if (t.id === 'bq') { S.q = t.value; clearTimeout(S.qt); S.qt = setTimeout(() => { const p = t.selectionStart; render(); const n = $('#bq'); n.focus(); n.setSelectionRange(p, p); }, 250); return; }
+  if (t.dataset.g && t.dataset.g !== 'bul') { editCat(t); return; }
+  const f = t.dataset.f, tr = t.closest('tr'); if (!f || !tr) return;
+  if (S.tab === 'menu' && S.wiz) {
+    const it = S.wiz.items.find(i => i.id === tr.dataset.r); if (!it) return;
+    if (f === 'n') it.n = t.value; else it[f] = pnum(t.value);
+    if (f === 'hb') t.classList.toggle('miss', it.hb == null);
+    tr.querySelector('[data-o=j]').textContent = rp((+it.qj || 0) * (+it.hj || 0));
+    $('#wbar').innerHTML = wizBar(); clearTimeout(S.wt); S.wt = setTimeout(() => { const x = $('#wiss'); if (x) x.innerHTML = wizIss(); }, 400);
+  } else if (S.tab === 'po') {
+    const d = clone(pickDay()); const it = d.items.find(i => i.id === tr.dataset.r); if (!it) return;
+    if (f === 'n') it.n = t.value; else it[f] = pnum(t.value);
+    save('day-' + d.date, d);
+    const qb = qbOf(it), j = qjt(it) * (+it.hj || 0), b = (+qb || 0) * (+it.hb || 0);
+    tr.querySelector('[data-o=j]').textContent = rp(j); tr.querySelector('[data-o=b]').textContent = rp(b);
+    const s = tr.querySelector('[data-o=s]'); s.textContent = rp(j - b); s.classList.toggle('neg', j - b < 0);
+    if (f === 'qj' || f === 'qt') tr.querySelector('[data-f=qb]').placeholder = fmt(qjt(it));
+    if (f === 'hb') t.classList.toggle('miss', it.hb == null);
+    $('#pokpi').innerHTML = poKpi(totals(d, settings()));
+    clearTimeout(S.pt); S.pt = setTimeout(() => { const x = $('#poiss'); if (x) x.innerHTML = poIss(d); }, 400);
+  }
+});
+
+/* nama barang dipilih dari list: isi harga & konversi qty */
+function nameChosen(t) {
+  const tr = t.closest('tr'); const c = catalog().find(x => norm(x.n) === norm(t.value));
+  if (S.tab === 'menu' && S.wiz) {
+    const it = S.wiz.items.find(i => i.id === tr.dataset.r); if (!it) return;
+    it.n = norm(t.value);
+    if (c) { it.hj = c.hj; it.hb = c.hb; if (it.mq != null) it.qj = conv(it.mq, it.ms, c); it.how = it.mn ? 'cocok' : 'manual'; }
+    else if (it.how !== 'manual') it.how = 'baru';
+    render();
+  } else if (S.tab === 'po') {
+    const d = clone(pickDay()); const it = d.items.find(i => i.id === tr.dataset.r); if (!it) return;
+    it.n = norm(t.value);
+    if (c) { if (it.hj == null) it.hj = c.hj; if (it.hb == null) it.hb = c.hb; if (it.mq != null && it.qj == null) it.qj = conv(it.mq, it.ms, c); }
+    save('day-' + d.date, d); render();
+  }
+}
+function readStep1() {
+  const W = S.wiz; if (!W) return;
+  const b = $('#w-besar'), k = $('#w-kecil'), m = $('#w-menu'), d = $('#w-date');
+  if (b) W.besar = pnum(b.value) || 0; if (k) W.kecil = pnum(k.value) || 0;
+  if (m) W.menu = m.value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (d && d.value) { W.date = d.value; W.label = labelOf(d.value); }
+}
+let catT = null, catBuf = null;
+function editCat(t) {
+  const tr = t.closest('tr'); if (!catBuf) catBuf = clone(catalog());
+  const c = catBuf.find(x => x.id === tr.dataset.c); if (!c) return;
+  const g = t.dataset.g;
+  if (g === 'n') c.n = norm(t.value);
+  else if (g === 'm') c.m = t.value.split(',').map(norm).filter(Boolean);
+  else if (g === 'ms') c.ms = norm(t.value);
+  else if (g === 'bul') c.bul = +t.value;
+  else { c[g] = pnum(t.value); if (g === 'isi' && !(c.isi > 0)) c.isi = 1; }
+  if (g === 'hb' || g === 'hj') { t.classList.toggle('miss', c[g] == null); tr.querySelector('[data-o=u]').textContent = c.hj != null && c.hb != null ? rp(c.hj - c.hb) : '-'; }
+  S.docs.catalog = { items: catBuf };
+  clearTimeout(catT); catT = setTimeout(() => { save('catalog', { items: catBuf }); catBuf = null; }, 600);
+}
+function saveSet(t) {
+  const s = Object.assign({}, S.docs.settings || {}); const k = t.dataset.s;
+  s[k] = /^(hb|hk|next|step|minMargin)$/.test(k) ? (pnum(t.value) ?? DEF[k]) : k === 'pstart' ? (t.value || DEF.pstart) : t.value.trim().toUpperCase();
+  save('settings', s); render();
+}
+
+/* ---------- unggah ---------- */
+$('#fx').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  S.busy = 'Membaca ' + f.name + '…'; S.wiz = null; go('menu');
+  try {
+    const X = await loadX();
+    const wb = X.read(await f.arrayBuffer(), { type: 'array', cellDates: false });
+    const sheets = parseWorkbook(X, wb);
+    S.busy = null;
+    if (!sheets.length) { toast('Tidak menemukan hari (contoh: "SENIN, 14 DESEMBER 2026") di file ini'); render(); return; }
+    S.upload = { name: f.name, sheets: sheets.map(s => ({ sheet: s.sheet, days: s.days })) }; S.sheetIx = 0; render();
+  } catch (er) { S.busy = null; toast('File tidak bisa dibaca'); render(); }
+});
+$('#fp').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const sample = window.claude?.use ? await window.claude.use('sample') : null;
+  if (!sample) { toast('Baca foto tidak tersedia di sini. Pakai file Excel.'); return; }
+  S.busy = 'Claude sedang membaca foto menu… (bisa 30–60 detik)'; S.wiz = null; go('menu');
+  const prompt = `Foto berikut adalah menu harian dapur makan bergizi (dari Excel). Setiap hari punya judul seperti "SENIN, 14 DESEMBER 2026", tabel sekolah dengan PORSI BESAR dan PORSI KECIL serta baris TOTAL, daftar menu masakan, lalu tabel NAMA BAHAN, / PORSI, JUMLAH, SATUAN.
+Kembalikan HANYA JSON: {"hari":[{"tanggal":"YYYY-MM-DD","porsi_besar":angka,"porsi_kecil":angka,"menu":["NASI PUTIH",...],"bahan":[{"nama":"TAHU PUTIH","jumlah":2359.76,"satuan":"PCS"}]}]}
+Pakai kolom JUMLAH (bukan / PORSI). Porsi dari baris TOTAL. Jika tidak terbaca isi null. Jangan menebak nama bahan yang tidak terlihat.`;
+  try {
+    const r = await sample.json(prompt, { images: files.slice(0, 10), modelTier: 'default' });
+    const hs = (r && r.hari) || [];
+    const ds = hs.filter(x => x && /^\d{4}-\d\d-\d\d$/.test(x.tanggal || '')).map(x => ({ date: x.tanggal, label: labelOf(x.tanggal), menu: (x.menu || []).map(norm), sekolah: [], besar: Math.round(+x.porsi_besar || 0), kecil: Math.round(+x.porsi_kecil || 0), bahan: (x.bahan || []).map(b => ({ n: norm(b.nama || ''), q: num(+b.jumlah), s: norm(b.satuan || '') })) }));
+    S.busy = null;
+    if (!ds.length) { toast('Foto belum terbaca. Coba foto yang lebih jelas.'); render(); return; }
+    S.upload = { name: 'Foto menu', photo: true, sheets: [{ sheet: 'Foto', days: ds }] }; S.sheetIx = 0; render();
+  } catch (er) { S.busy = null; toast(er && er.code === 'not_granted' ? 'Izin baca foto ditolak' : 'Foto gagal dibaca. Coba lagi atau pakai Excel.'); render(); }
+});
+$('#fj').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const j = JSON.parse(await f.text()); if (j.app !== 'po-dapur' || !j.docs) throw 0; S.restore = { docs: j.docs, n: Object.keys(j.docs).filter(k => k.startsWith('day-')).length }; render(); }
+  catch (er) { toast('Bukan file cadangan PO Dapur'); }
+});
+
+/* ---------- ekspor ---------- */
+function weekDays(date) { const k = weekKey(date); return days().filter(d => weekKey(d.date) === k); }
+async function exportDays(kind, w) {
+  const d = pickDay(); if (!d) return;
+  const P = periods(days(), settings());
+  const list = w === 'week' ? weekDays(d.date) : w === 'per' ? days().filter(x => P[x.date].key === P[d.date].key) : [d];
+  try {
+    const X = await loadX(); const wb = X.utils.book_new();
+    const a = list[0].date, z = list[list.length - 1].date;
+    const range = a === z ? shortDate(a) : shortDate(a) + ' sd ' + shortDate(z);
+    X.utils.book_append_sheet(wb, buildSheet(X, list, kind, settings()), (kind === 'po' ? 'PO ' : 'TAGIHAN ') + range.replace(/ sd /, ' - ').slice(0, 20));
+    await download((kind === 'po' ? 'PO ' : 'Tagihan ') + settings().dapur + ' ' + range + '.xlsx', wb);
+  } catch (er) { toast('Excel gagal dibuat. Periksa koneksi lalu coba lagi.'); }
+}
+async function exportRekap() {
+  const set = settings(), P = periods(days(), set);
+  const md = days().filter(d => P[d.date].key === S.month); if (!md.length) return;
+  try {
+    const X = await loadX(); const wb = X.utils.book_new(); const lab = P[md[0].date].label;
+    X.utils.book_append_sheet(wb, buildRekap(X, md, set), 'REKAP');
+    await download('Rekap ' + lab + '.xlsx', wb);
+  } catch (er) { toast('Excel gagal dibuat'); }
+}
+/* ---------- mulai ---------- */
+function start(d) {
+  if (d && d.tab) { S.tab = d.tab; S.sel = d.sel; S.upload = d.upload; S.sheetIx = d.sheetIx || 0; S.wiz = d.wiz; S.month = d.month; }
+  render(); connect();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

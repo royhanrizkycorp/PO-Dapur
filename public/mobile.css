@@ -1,0 +1,50 @@
+/* Tambahan versi web: layar login, tombol header, dan tampilan HP */
+#pd-login{position:fixed;inset:0;z-index:100;background:var(--soft);display:grid;place-items:center;padding:20px}
+#pd-login .pd-card{width:min(380px,100%);background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px}
+#pd-login h2{margin:0}
+#pd-login img{border-radius:14px}
+.pd-mute{margin:0;color:var(--mute)}
+.pd-err{margin:0;color:var(--bad);font-weight:700;min-height:1.2em}
+.pd-acts{display:flex;gap:8px;margin:0 0 12px}
+.pd-hbtn{border:2px solid #fff;background:#fff;color:var(--em);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:700;cursor:pointer}
+.pd-hbtn.ghost{background:transparent;color:#fff}
+
+/* Layar sempit (HP, termasuk setelah dipasang): menu di bawah, tabel jadi kartu */
+@media (max-width:760px){
+  :root{--navh:60px}
+  .top{padding:10px 14px 0;gap:6px 12px;align-items:center}
+  h1{font-size:24px;margin:0 0 6px}
+  .sync{font-size:12px;margin:0 0 6px;width:100%;order:5}
+  .bell{margin:0 0 6px auto;min-height:36px;padding:4px 12px}
+  .pd-acts{margin:0 0 6px}
+  .pd-hbtn{min-height:36px;padding:4px 12px;font-size:14px}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--em);margin:0;max-width:none;padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:2px;overflow:visible;box-shadow:0 -2px 0 rgba(0,0,0,.08)}
+  nav button{flex:1 1 0;min-height:var(--navh);padding:6px 2px;font-size:12px;line-height:1.15;white-space:normal;border-radius:10px}
+  nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+  main{padding:14px 12px calc(var(--navh) + 110px)}
+  h2{font-size:22px}
+  .bar{bottom:calc(var(--navh) + 8px + env(safe-area-inset-bottom));margin:16px -12px calc(-1 * (var(--navh) + 110px))}
+  .toast{bottom:calc(var(--navh) + 20px + env(safe-area-inset-bottom))}
+  .kpi b{font-size:20px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi{border-bottom:2px solid var(--ink)}
+  .bars .b{grid-template-columns:5.5em 1fr 6.5em;font-size:13px}
+
+  /* tabel menjadi kartu per baris */
+  .scroll{overflow:visible}
+  #app table, #app tbody, #app tfoot, #app tr, #app td{display:block;width:100%}
+  #app thead{display:none}
+  #app tr{border:2px solid var(--line);border-radius:12px;padding:6px 12px;margin:0 0 10px;background:var(--bg)}
+  #app tr.wk, #app tr.tot{background:var(--soft)}
+  #app td{display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:right;min-height:36px}
+  #app td::before{content:attr(data-l);flex:none;max-width:45%;color:var(--mute);font-size:13px;font-weight:700;text-align:left}
+  #app td[data-l=""]::before{content:none}
+  #app td[data-l=""]{justify-content:flex-start;text-align:left}
+  #app td:empty{display:none}
+  #app td > input, #app td > select{max-width:58%;text-align:right}
+  #app td:first-child{font-weight:700}
+  #app tr.tot td{border:0}
+}
+@media (max-width:760px) and (display-mode:standalone){
+  header{padding-top:env(safe-area-inset-top)}
+}
