@@ -55,6 +55,27 @@ input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--em);outline:
 .kpi.pk{background:var(--pink);color:var(--pinkink)}.kpi.pk span{color:var(--pinkink)}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.kw-acts{display:flex;gap:8px;justify-content:flex-end;margin:0 0 10px}
+#kwbox{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);overflow:auto;padding:16px}
+#kwbox > .note{max-width:820px;margin:0 auto 10px}
+.kw-acts{max-width:820px;margin:0 auto 10px}
+.kw{max-width:820px;margin:0 auto;background:#fff;color:#111;padding:28px;border-radius:6px;border-top:8px solid var(--kc);font-size:14px}
+.kw-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:12px;margin-bottom:14px}
+.kw-usaha{font-size:20px;font-weight:800}
+.kw-title{font-size:28px;font-weight:800;letter-spacing:.08em;text-align:right}
+.kw-no{font-size:13px;font-weight:600;letter-spacing:0}
+.kw-info td{border:0;padding:3px 8px 3px 0;vertical-align:top;color:#111}
+.kw-info td:first-child{white-space:nowrap;width:1%}
+.kw-tab{margin-top:14px}
+.kw-tab th,.kw-tab td{border:1px solid #444;padding:6px 8px;color:#111;background:#fff}
+.kw-tab thead th{background:#eee}
+.kw-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;gap:16px}
+.kw-rp{font-size:20px;font-weight:800;border:2px solid #111;padding:8px 16px;transform:skewX(-8deg)}
+.kw-ttd{text-align:center;min-width:200px}
+.kw-sign{height:70px}
+.rpc{display:flex;justify-content:space-between;gap:8px;min-width:7.5em;font-variant-numeric:tabular-nums}
+@media (max-width:600px){.kw{padding:16px;font-size:13px}.kw-usaha{font-size:17px}.kw-title{font-size:20px}.kw-tab th,.kw-tab td{padding:4px 5px;font-size:12px}#kwbox{padding:8px}.kw-rp{font-size:16px;padding:6px 10px}.kw-ttd{min-width:0}}
+@media print{body > *:not(#kwbox){display:none!important}#kwbox{position:static;background:#fff;padding:0;overflow:visible}.noprint{display:none!important}.kw{border-radius:0;padding:0;max-width:none}}
 .card.pk{margin:14px 0;border-left:8px solid var(--kc)}
 .pkh{margin:0;color:var(--kc);color:color-mix(in srgb,var(--kc) 75%,var(--ink))}
 .card.pk .pkh{margin-bottom:6px}
@@ -480,9 +501,15 @@ function buildPesananSheet(X, kat, rows) {
   return ws;
 }
 const KCOL = { AYAM: '#e8590c', TAHU: '#c99700', TEMPE: '#8d5524', BUAH: '#d6336c', SAYUR: '#2b8a3e', GROSERIS: '#1971c2', BERAS: '#7048e8' };
+/* terbilang rupiah, contoh 1250 -> "seribu dua ratus lima puluh rupiah" */
+function terbilang(n) {
+  n = Math.floor(Math.abs(+n || 0)); const a = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  const t = x => x < 12 ? a[x] : x < 20 ? t(x - 10) + ' belas' : x < 100 ? t(Math.floor(x / 10)) + ' puluh ' + t(x % 10) : x < 200 ? 'seratus ' + t(x - 100) : x < 1000 ? t(Math.floor(x / 100)) + ' ratus ' + t(x % 100) : x < 2000 ? 'seribu ' + t(x - 1000) : x < 1e6 ? t(Math.floor(x / 1000)) + ' ribu ' + t(x % 1000) : x < 1e9 ? t(Math.floor(x / 1e6)) + ' juta ' + t(x % 1e6) : x < 1e12 ? t(Math.floor(x / 1e9)) + ' miliar ' + t(x % 1e9) : t(Math.floor(x / 1e12)) + ' triliun ' + t(x % 1e12);
+  return ((n ? t(n) : 'nol') + ' rupiah').replace(/\s+/g, ' ').trim();
+}
 const PERHARI = ['SAYUR', 'GROSERIS'];
 const katOf = c => (c && KAT.includes(c.kat) ? c.kat : katGuess(c ? c.n : ''));
-if (typeof module !== 'undefined' && module.exports) module.exports = { KCOL, PERHARI, pesanItem, KAT, katGuess, katOf, spOf, hariPesan, buildPesananSheet, norm, score, matchItem, conv, parseSheet, parseWorkbook, parseDateText, buildSheet, buildRekap, totals, qjt, itemsFromBahan, periods, inferLibur, issues, invFormat, invNum, labelOf, hariOf, shortDate, iso, fromIso, qbOf };
+if (typeof module !== 'undefined' && module.exports) module.exports = { terbilang, KCOL, PERHARI, pesanItem, KAT, katGuess, katOf, spOf, hariPesan, buildPesananSheet, norm, score, matchItem, conv, parseSheet, parseWorkbook, parseDateText, buildSheet, buildRekap, totals, qjt, itemsFromBahan, periods, inferLibur, issues, invFormat, invNum, labelOf, hariOf, shortDate, iso, fromIso, qbOf };
 
 </script>
 <script>
@@ -490,13 +517,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KCOL, PE
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => n == null || n === '' || isNaN(n) ? '' : (+n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+const rpc = n => `<span class="rpc"><span>${+n < 0 ? '−' : ''}Rp</span><span>${Math.abs(Math.round(+n || 0)).toLocaleString('id-ID')}</span></span>`;
 const rp = n => (n < 0 ? '−' : '') + 'Rp' + Math.abs(Math.round(+n || 0)).toLocaleString('id-ID');
 const pnum = v => { if (v == null) return null; const s = String(v).trim().replace(/\s/g, ''); if (!s) return null; const t = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : (/^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s); const x = +t; return isFinite(x) ? x : null; };
 const today = () => iso(new Date());
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const SEED = JSON.parse($('#seed').textContent);
-const DEF = { hb: 10000, hk: 8000, dapur: 'CIJUJUNG', kode: 'KUI', next: 739, step: 2, minMargin: 2500000, pstart: '2027-01-01' };
+const DEF = { usaha: 'Royhan R', alamat: '', telp: '', kepada: '', hb: 10000, hk: 8000, dapur: 'CIJUJUNG', kode: 'KUI', next: 739, step: 2, minMargin: 2500000, pstart: '2027-01-01' };
 const LS = 'po-dapur-v1';
 
 const S = { docs: {}, mode: 'local', ready: false, tab: 'menu', sel: null, upload: null, sheetIx: 0, wiz: null, month: null, q: '', onlyMiss: false, confirm: null };
@@ -780,8 +808,8 @@ function vTag() {
   <div class="inv" style="margin-top:14px">
     <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3>TAGIHAN BAHAN BAKU</h3><div class="muted">Dapur ${esc(set.dapur)}</div></div><div style="text-align:right"><b>${esc(d.inv || '')}</b><br>${esc(labelOf(d.date))}<br>Menu ${esc(hariOf(d.date))}</div></div>
     <div class="scroll" style="margin-top:12px"><table><thead><tr><th>No</th><th>Item</th><th class="n">Qty</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>
-    ${d.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.n)}</td><td class="n">${fmt(qjt(it))}${+it.qt ? ` <span class="muted">(+${fmt(it.qt)})</span>` : ''}</td><td class="n">${rp(it.hj)}</td><td class="n">${rp(qjt(it) * (+it.hj || 0))}</td></tr>`).join('')}
-    <tr class="tot"><td></td><td>TOTAL</td><td></td><td></td><td class="n">${rp(t.jual)}</td></tr></tbody></table></div>
+    ${d.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.n)}</td><td class="n">${fmt(qjt(it))}${+it.qt ? ` <span class="muted">(+${fmt(it.qt)})</span>` : ''}</td><td>${rpc(it.hj)}</td><td>${rpc(qjt(it) * (+it.hj || 0))}</td></tr>`).join('')}
+    <tr class="tot"><td></td><td>TOTAL</td><td></td><td></td><td>${rpc(t.jual)}</td></tr></tbody></table></div>
     <p class="muted" style="margin:10px 0 0">Anggaran patokan ${fmt(d.besar)} × ${rp(set.hb)} + ${fmt(d.kecil)} × ${rp(set.hk)} = <b>${rp(t.ang)}</b>. ${t.lebih > 0 ? `Lebih <b class="lebih">${rp(t.lebih)}</b>` : `Kurang <b class="kurang">${rp(-t.lebih)}</b>`} dari anggaran.</p>
   </div>
   <h3>Unduh</h3><div class="row"><button class="btn pri" data-a="xtag" data-w="day">Excel tagihan hari ini</button><button class="btn" data-a="xtag" data-w="week">Excel tagihan seminggu</button><button class="btn" data-a="xtag" data-w="per">Excel tagihan 1 periode</button><button class="btn ghost" data-a="topo">Ubah di PO</button></div>`;
@@ -883,7 +911,7 @@ function vPesanan() {
   const { src, by, cnt } = pesananData(S.pweek), dates = weekDates(S.pweek);
   const chip = d => src[d] === 'po' ? '<span class="chip ok">dari PO</span>' : src[d] === 'menu' ? '<span class="chip cek">dari menu</span>' : '<span class="chip kosong">kosong</span>';
   const share = !!(navigator.canShare && window.File);
-  const btns = (k, d) => `<div class="row"><button class="btn sm" data-a="pimg" data-k="${k}" data-d="${d || ''}">Unduh foto</button>${share ? `<button class="btn sm ghost" data-a="pshare" data-k="${k}" data-d="${d || ''}">Kirim</button>` : ''}</div>`;
+  const btns = (k, d) => `<div class="row"><button class="btn sm" data-a="pimg" data-k="${k}" data-d="${d || ''}">Unduh foto</button>${share ? `<button class="btn sm ghost" data-a="pshare" data-k="${k}" data-d="${d || ''}">Kirim</button>` : ''}<button class="btn sm ghost" data-a="pkw" data-k="${k}" data-d="${d || ''}">Kwitansi</button></div>`;
   const tbl = (R, hari) => `<div class="scroll"><table class="ptab"><thead><tr>${hari ? '<th>Tanggal order</th>' : '<th class="n">No</th>'}<th>Barang</th><th class="n">Qty</th><th>Satuan</th></tr></thead><tbody>${R.map((r, i) => `<tr><td${hari ? '' : ' class="n"'}>${hari ? esc(r.hari) : i + 1}</td><td>${esc(r.n)}</td><td class="n">${r.q ? fmt(r.q) : '?'}</td><td>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>`;
   let h = `<h2>Pesanan</h2><p class="lead">Foto pesanan per pemasok untuk minggu Senin–Jumat. Langsung tersedia begitu menu diupload, tidak perlu menunggu PO. Sayur dan groseris dibuat satu foto per hari. Tahu dan tempe dipesan H-1 (menu Senin dipesan hari Minggu); yang lain dipesan di hari menu. Kalau PO hari itu sudah dibuat, qty memakai qty beli di PO.</p>
   <div class="row"><label class="f" style="min-width:240px">Minggu<select class="in" data-a="pweek">${W.map(w => { const d = weekDates(w); return `<option value="${w}" ${w === S.pweek ? 'selected' : ''}>${esc(shortDate(d[0]))} sd ${esc(shortDate(d[4]))}</option>`; }).join('')}</select></label></div>
@@ -941,6 +969,44 @@ async function pesananImg(k, d, kirim) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   } catch (e) { toast('Foto gagal dibuat'); }
 }
+/* ---------- kwitansi: atas nama usaha sendiri, qty & harga jual mengikuti tagihan ---------- */
+function kwData(k, d) {
+  const cat = catalog(), find = n => cat.find(c => norm(c.n) === norm(n)), dates = d ? [d] : weekDates(S.pweek);
+  const rows = [], belum = [];
+  for (const date of dates) {
+    const day = dayDoc(date);
+    if (!day) { if (pesananData(S.pweek).by[k]?.some(r => r.date === date) || d) belum.push(date); continue; }
+    for (const it of day.items || []) {
+      const nm = (it.n || '').trim(), kk = nm ? katOf(find(nm) || { n: nm }) : 'GROSERIS';
+      if (kk !== k) continue;
+      const q = qjt(it), h = +it.hj || 0;
+      rows.push({ date, n: nm || '(tanpa nama)', q, h, j: q * h, inv: day.inv });
+    }
+  }
+  return { rows, belum, dates, total: rows.reduce((a, r) => a + r.j, 0) };
+}
+function showKw(k, d) {
+  const s = settings(), D = kwData(k, d), old = document.getElementById('kwbox'); if (old) old.remove();
+  const tgl = d ? labelOf(d) : labelOf(D.dates[0]) + ' – ' + labelOf(D.dates[4]);
+  const day = d && dayDoc(d), no = 'KW/' + (day && day.inv ? day.inv.split('/')[0] : iso(fromIso(D.dates[0])).replace(/-/g, '').slice(2)) + '/' + k;
+  const kepada = s.kepada || ('Dapur ' + s.dapur);
+  const body = D.rows.length ? D.rows.map((r, i) => `<tr><td>${i + 1}</td>${d ? '' : `<td>${esc(shortDate(r.date))}</td>`}<td>${esc(r.n)}</td><td class="n">${fmt(r.q)}</td><td>${rpc(r.h)}</td><td>${rpc(r.j)}</td></tr>`).join('')
+    : `<tr><td colspan="${d ? 5 : 6}" style="text-align:center;padding:24px">Kwitansi masih kosong. Tagihan untuk ${esc(D.belum.map(x => hariOf(x)).join(', ') || 'hari ini')} belum dibuat.</td></tr>`;
+  const box = document.createElement('div'); box.id = 'kwbox';
+  box.innerHTML = `<div class="kw-acts noprint"><button class="btn pri" data-a="kwprint" ${D.rows.length ? '' : 'disabled'}>Cetak / simpan PDF</button><button class="btn ghost" data-a="kwclose">Tutup</button></div>
+  ${D.rows.length && D.belum.length ? `<p class="note p noprint">Tagihan ${esc(D.belum.map(x => hariOf(x)).join(', '))} belum dibuat, jadi belum masuk kwitansi.</p>` : ''}
+  <div class="kw" style="--kc:${KCOL[k] || '#333'}">
+    <div class="kw-head"><div><div class="kw-usaha">${esc(s.usaha || 'Nama usaha (isi di Lainnya)')}</div>${s.alamat ? `<div>${esc(s.alamat)}</div>` : ''}${s.telp ? `<div>Telp. ${esc(s.telp)}</div>` : ''}</div>
+      <div class="kw-title">KWITANSI<div class="kw-no">No. ${esc(no)}</div></div></div>
+    <table class="kw-info"><tr><td>Telah terima dari</td><td>: <b>${esc(kepada)}</b></td></tr>
+      <tr><td>Uang sejumlah</td><td>: <i>${esc((x => x.charAt(0).toUpperCase() + x.slice(1))(terbilang(D.total)))}</i></td></tr>
+      <tr><td>Untuk pembayaran</td><td>: Bahan baku ${esc(k.toLowerCase())}, ${esc(tgl)}</td></tr></table>
+    <div class="scroll"><table class="kw-tab"><thead><tr><th>No</th>${d ? '' : '<th>Tanggal</th>'}<th>Barang</th><th class="n">Qty</th><th class="n">Harga satuan</th><th class="n">Jumlah</th></tr></thead><tbody>${body}</tbody>
+      <tfoot><tr><td colspan="${d ? 4 : 5}" style="text-align:right"><b>TOTAL</b></td><td><b>${rpc(D.total)}</b></td></tr></tfoot></table></div>
+    <div class="kw-foot"><div class="kw-rp">${rp(D.total)}</div><div class="kw-ttd">${esc(labelOf(d || D.dates[4]).replace(/^[A-Z]+, /, ''))}<br>Penerima,<div class="kw-sign"></div><b>${esc(s.usaha || '')}</b></div></div>
+  </div>`;
+  document.body.appendChild(box);
+}
 /* judul B3 tebal dan rata tengah (SheetJS gratis tidak menulis gaya, jadi disisipkan langsung) */
 function styleTitle(X, buf, n) {
   try {
@@ -969,6 +1035,12 @@ function vLain() {
   <label class="f">Nomor naik setiap hari<input class="in" inputmode="numeric" data-s="step" value="${s.step}"></label>
   <label class="f">Margin minimal per hari<input class="in" inputmode="numeric" data-s="minMargin" value="${fmt(s.minMargin)}"></label>
   <label class="f">Periode 1 mulai tanggal<input class="in" type="date" data-s="pstart" value="${esc(s.pstart)}"></label></div>
+  <h3>Kwitansi</h3><p class="muted">Kwitansi dibuat atas nama usaha Anda sebagai pemasok ke dapur, mengikuti qty dan harga di tagihan.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))">
+  <label class="f">Nama usaha / penerima uang<input class="in" data-s="usaha" value="${esc(s.usaha)}"></label>
+  <label class="f">Alamat<input class="in" data-s="alamat" value="${esc(s.alamat)}" placeholder="Opsional"></label>
+  <label class="f">No. telepon<input class="in" inputmode="tel" data-s="telp" value="${esc(s.telp)}" placeholder="Opsional"></label>
+  <label class="f">Kepada (yang membayar)<input class="in" data-s="kepada" value="${esc(s.kepada)}" placeholder="Dapur ${esc(s.dapur)}"></label></div>
   <p class="muted">1 periode = 10 hari sekolah (Senin–Jumat, 2 minggu). Hari ke-11 otomatis masuk periode berikutnya, jadi minggu libur tidak ikut terhitung. Data sebelum tanggal mulai dicatat sebagai uji coba.</p>
   <p class="muted">Contoh nomor berikutnya: ${esc(invFormat(nextInv(), today(), s))}</p>
   <h3>Cadangan data</h3><p class="muted">Simpan semua PO, tagihan, dan list barang ke satu file. Bisa dipulihkan kapan saja.</p>
@@ -1024,6 +1096,9 @@ $('#app').addEventListener('click', async e => {
   else if (a === 'ucancel') { S.upload = null; render(); }
   else if (a === 'pimg') pesananImg(b.dataset.k, b.dataset.d);
   else if (a === 'pshare') pesananImg(b.dataset.k, b.dataset.d, true);
+  else if (a === 'pkw') showKw(b.dataset.k, b.dataset.d);
+  else if (a === 'kwprint') window.print();
+  else if (a === 'kwclose') { const x = document.getElementById('kwbox'); if (x) x.remove(); }
   else if (a === 'mproc') { const m = menus().find(x => x.date === b.dataset.d); if (m) startWiz(m); }
   else if (a === 'mdel') { S.confirm = 'm' + b.dataset.d; render(); }
   else if (a === 'mdelyes') { save('menus', { items: menus().filter(x => x.date !== b.dataset.d) }); S.confirm = null; toast('Menu dihapus'); render(); }
@@ -1168,7 +1243,7 @@ function enforceRow(t) {
 }
 function saveSet(t) {
   const s = Object.assign({}, S.docs.settings || {}); const k = t.dataset.s;
-  s[k] = /^(hb|hk|next|step|minMargin)$/.test(k) ? (pnum(t.value) ?? DEF[k]) : k === 'pstart' ? (t.value || DEF.pstart) : t.value.trim().toUpperCase();
+  s[k] = /^(hb|hk|next|step|minMargin)$/.test(k) ? (pnum(t.value) ?? DEF[k]) : k === 'pstart' ? (t.value || DEF.pstart) : /^(usaha|alamat|telp|kepada)$/.test(k) ? t.value.trim() : t.value.trim().toUpperCase();
   save('settings', s); render();
 }
 
