@@ -554,13 +554,18 @@ function vMenu() {
   const U = S.upload;
   if (U && U.sheets.length) {
     const sh = U.sheets[S.sheetIx] || U.sheets[0];
-    h += `<h3>${esc(U.name)}</h3>`;
-    if (U.sheets.length > 1) h += `<label class="f" style="max-width:420px">Sheet minggu<select class="in" data-a="sheet">${U.sheets.map((s, i) => `<option value="${i}" ${i === S.sheetIx ? 'selected' : ''}>${esc(s.sheet)}</option>`).join('')}</select></label>`;
-    if (U.photo) h += `<div class="note w">Hasil baca foto. Cek angka porsi dan jumlah bahan sebelum dibuat.</div>`;
-    h += `<p class="muted">Pilih hari yang mau dibuat PO dan tagihannya.</p><div class="grid">` + sh.days.map((d, i) => {
-      const ex = dayDoc(d.date);
-      return `<button class="card click" data-a="wiz" data-i="${i}"><b>${esc(d.label)}</b><br><span class="muted">${esc(d.menu.slice(1, 4).join(', ') || '-')}</span><br>
-      Porsi ${fmt(d.besar)} besar · ${fmt(d.kecil)} kecil · ${d.bahan.length} bahan<br>${ex ? '<span class="chip ok">Sudah dibuat</span>' : '<span class="chip cek">Belum dibuat</span>'}</button>`;
+    h += `<div class="card" style="margin-bottom:18px"><h3 style="margin-top:0">${esc(U.name)}</h3><p class="muted">File ini berisi ${U.sheets.length} sheet. Pilih sheet minggu yang mau disimpan ke daftar menu.</p>
+    <div class="row"><label class="f" style="min-width:260px">Sheet minggu<select class="in" data-a="sheet">${U.sheets.map((s, i) => `<option value="${i}" ${i === S.sheetIx ? 'selected' : ''}>${esc(s.sheet)}</option>`).join('')}</select></label></div>
+    <p class="muted">${sh.days.map(d => esc(d.label)).join(' · ') || 'Tidak ada hari'}</p>
+    <div class="row"><button class="btn pri" data-a="usave" ${sh.days.length ? '' : 'disabled'}>Simpan ${sh.days.length} menu ke daftar</button><button class="btn ghost" data-a="ucancel">Batal</button></div></div>`;
+  }
+  const M = menus();
+  if (M.length) {
+    h += `<h3>Menu tersimpan</h3><p class="muted">Pilih Proses untuk membuat PO dan tagihan, atau Hapus kalau menu tidak dipakai. Menu yang dihapus tidak menghapus PO yang sudah dibuat.</p><div class="grid">` + M.map(d => {
+      const ex = dayDoc(d.date), k = 'm' + d.date;
+      return `<div class="card"><b>${esc(d.label)}</b><br><span class="muted">${esc(d.menu.slice(1, 4).join(', ') || '-')}</span><br>
+      Porsi ${fmt(d.besar)} besar · ${fmt(d.kecil)} kecil · ${d.bahan.length} bahan<br>${ex ? '<span class="chip ok">Sudah dibuat PO</span>' : '<span class="chip cek">Belum diproses</span>'}${d.photo ? ' <span class="chip baru">Dari foto</span>' : ''}
+      <div class="row" style="margin-top:10px">${S.confirm === k ? `<span class="confirm">Hapus menu ini? <button class="btn sm" data-a="mdelyes" data-d="${d.date}">Ya, hapus</button><button class="btn sm ghost" data-a="delno">Batal</button></span>` : `${ex ? `<button class="btn sm" data-a="open" data-d="${d.date}">Lihat PO</button>` : `<button class="btn sm pri" data-a="mproc" data-d="${d.date}">Proses</button>`}<button class="btn sm ghost" data-a="mdel" data-d="${d.date}">Hapus</button>`}</div></div>`;
     }).join('') + `</div>`;
   }
   if (made.length) {
@@ -569,8 +574,20 @@ function vMenu() {
   return h;
 }
 
+function menus() { return ((S.docs.menus && S.docs.menus.items) || []).slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0); }
+function saveMenus(list, src) {
+  const by = {}; for (const m of menus()) by[m.date] = m;
+  let n = 0, skip = 0;
+  for (const d of list) {
+    if (!d || !d.date) continue;
+    if (dayDoc(d.date)) { skip++; continue; } // PO sudah dibuat: menu lama dibiarkan
+    by[d.date] = Object.assign(clone(d), { src: src || '', up: today() }); n++;
+  }
+  if (n) save('menus', { items: Object.values(by) });
+  toast((n ? n + ' menu disimpan/diperbarui' : 'Tidak ada menu baru') + (skip ? `, ${skip} dilewati karena PO-nya sudah dibuat` : '') + '.');
+}
 function startWiz(d) {
-  S.wiz = { step: 1, date: d.date, label: d.label, menu: d.menu.slice(), sekolah: d.sekolah, on: d.sekolah.length ? inferLibur(d.sekolah, d.besar, d.kecil) : null, besar: d.besar, kecil: d.kecil, items: itemsFromBahan(d.bahan, catalog()), photo: !!(S.upload && S.upload.photo) };
+  S.wiz = { step: 1, date: d.date, label: d.label, menu: d.menu.slice(), sekolah: d.sekolah, on: d.sekolah.length ? inferLibur(d.sekolah, d.besar, d.kecil) : null, besar: d.besar, kecil: d.kecil, items: itemsFromBahan(d.bahan, catalog()), photo: !!d.photo };
   render(); window.scrollTo(0, 0);
 }
 
@@ -843,7 +860,11 @@ $('#app').addEventListener('click', async e => {
   if (a === 'pickx') $('#fx').click();
   else if (a === 'pickp') $('#fp').click();
   else if (a === 'pickj') $('#fj').click();
-  else if (a === 'wiz') startWiz(S.upload.sheets[S.sheetIx].days[+b.dataset.i]);
+  else if (a === 'usave') { const U = S.upload, sh = U.sheets[S.sheetIx] || U.sheets[0]; S.upload = null; saveMenus(sh.days, U.name + ' / ' + sh.sheet); render(); }
+  else if (a === 'ucancel') { S.upload = null; render(); }
+  else if (a === 'mproc') { const m = menus().find(x => x.date === b.dataset.d); if (m) startWiz(m); }
+  else if (a === 'mdel') { S.confirm = 'm' + b.dataset.d; render(); }
+  else if (a === 'mdelyes') { save('menus', { items: menus().filter(x => x.date !== b.dataset.d) }); S.confirm = null; toast('Menu dihapus'); render(); }
   else if (a === 'wizx') { S.wiz = null; render(); }
   else if (a === 'w2') { readStep1(); S.wiz.step = 2; render(); window.scrollTo(0, 0); }
   else if (a === 'w1') { S.wiz.step = 1; render(); }
@@ -996,7 +1017,10 @@ $('#fx').addEventListener('change', async e => {
     const sheets = parseWorkbook(X, wb);
     S.busy = null;
     if (!sheets.length) { toast('Tidak menemukan hari (contoh: "SENIN, 14 DESEMBER 2026") di file ini'); render(); return; }
-    S.upload = { name: f.name, sheets: sheets.map(s => ({ sheet: s.sheet, days: s.days })) }; S.sheetIx = 0; render();
+    if (sheets.length === 1) { S.upload = null; saveMenus(sheets[0].days, f.name); render(); return; }
+    S.upload = { name: f.name, sheets: sheets.map(s => ({ sheet: s.sheet, days: s.days })) };
+    const now = Date.parse(today()), dist = s => s.days.length ? Math.min(...s.days.map(d => Math.abs(Date.parse(d.date) - now))) : Infinity;
+    S.sheetIx = sheets.reduce((bi, s, i) => dist(s) < dist(sheets[bi]) ? i : bi, 0); render();
   } catch (er) { S.busy = null; toast('File tidak bisa dibaca'); render(); }
 });
 $('#fp').addEventListener('change', async e => {
@@ -1013,7 +1037,7 @@ Pakai kolom JUMLAH (bukan / PORSI). Porsi dari baris TOTAL. Jika tidak terbaca i
     const ds = hs.filter(x => x && /^\d{4}-\d\d-\d\d$/.test(x.tanggal || '')).map(x => ({ date: x.tanggal, label: labelOf(x.tanggal), menu: (x.menu || []).map(norm), sekolah: [], besar: Math.round(+x.porsi_besar || 0), kecil: Math.round(+x.porsi_kecil || 0), bahan: (x.bahan || []).map(b => ({ n: norm(b.nama || ''), q: num(+b.jumlah), s: norm(b.satuan || '') })) }));
     S.busy = null;
     if (!ds.length) { toast('Foto belum terbaca. Coba foto yang lebih jelas.'); render(); return; }
-    S.upload = { name: 'Foto menu', photo: true, sheets: [{ sheet: 'Foto', days: ds }] }; S.sheetIx = 0; render();
+    S.upload = null; saveMenus(ds.map(d => Object.assign(d, { photo: true })), 'Foto menu'); render();
   } catch (er) { S.busy = null; toast(er && er.code === 'not_granted' ? 'Izin baca foto ditolak' : 'Foto gagal dibaca. Coba lagi atau pakai Excel.'); render(); }
 });
 $('#fj').addEventListener('change', async e => {
