@@ -337,7 +337,7 @@ function Sheet(XLSX) {
     done: cols => { ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(mr, 1), c: Math.max(mc, 1) } }); ws['!cols'] = cols; return ws; }
   };
 }
-const RP = '#,##0';
+const RP = '"Rp"#,##0;-"Rp"#,##0';
 const COL = i => String.fromCharCode(65 + i);
 
 /* kind: 'po' atau 'tagihan'. days: array dokumen hari (urut tanggal) */
@@ -374,7 +374,7 @@ function buildSheet(XLSX, days, kind, set) {
       W.f(rr, 5, `D${RR}*E${RR}`, qjt(it) * (+it.hj || 0), RP);
       if (po && +it.qt) W.s(rr, 12, 'TAMBAHAN ' + it.qt);
       if (po) {
-        if (it.qb == null || it.qb === '') W.f(rr, 9, `D${RR}`, qjt(it)); else W.n(rr, 9, it.qb);
+        W.n(rr, 9, qbOf(it)); // qty beli berdiri sendiri, tidak ikut qty jual
         W.n(rr, 10, it.hb, RP);
         W.f(rr, 11, `J${RR}*K${RR}`, (+qbOf(it) || 0) * (+it.hb || 0), RP);
       }
@@ -594,18 +594,20 @@ function vWiz() {
   }
   if (W.step === 2) {
     const flags = W.items.filter(i => i.how === 'baru' || i.how === 'kosong').length, cek = W.items.filter(i => i.how === 'cek').length;
-    h += `<p class="lead">Kolom kiri dari menu. Kolom kanan nama barang di tagihan beserta qty dan harganya. Qty sudah dikonversi ke kemasan (contoh: minyak liter ke @2L).</p>`;
+    h += `<p class="lead">Kolom kiri dari menu. Kolom kanan nama barang di tagihan. Qty jual masuk tagihan ke dapur, qty beli untuk belanja Anda. Qty beli awalnya sama dengan qty jual, lalu bisa diubah sendiri dan tidak ikut berubah saat qty jual diubah. Qty sudah dikonversi ke kemasan (contoh: minyak liter ke @2L).</p>`;
     if (flags) h += `<div class="note p">${flags} bahan belum ada di list barang atau namanya kosong. Ketik nama barangnya dan isi harga, nanti otomatis masuk list barang.</div>`;
     if (cek) h += `<div class="note w">${cek} bahan dicocokkan otomatis dengan nama yang mirip. Mohon dicek.</div>`;
     h += `<div id="wiss">${wizIss()}</div>`;
-    h += `<div class="scroll"><table class="t"><thead><tr><th>Dari menu</th><th>Status</th><th>Barang di tagihan</th><th class="n">Qty</th><th class="n">Harga jual</th><th class="n">Harga beli</th><th class="n">Jumlah</th><th></th></tr></thead><tbody>
+    h += `<div class="scroll"><table class="t"><thead><tr><th>Dari menu</th><th>Status</th><th>Barang di tagihan</th><th class="n">Qty jual</th><th class="n">Harga jual</th><th class="n">Jumlah jual</th><th class="n">Qty beli</th><th class="n">Harga beli</th><th class="n">Jumlah beli</th><th></th></tr></thead><tbody>
     ${W.items.map(it => `<tr data-r="${it.id}"><td class="mn">${esc(it.mn || '(nama kosong)')}<br>${it.mq != null ? fmt(it.mq) + ' ' + esc(it.ms || '') : ''}</td>
       <td>${chip(it.how)}</td>
       <td><input class="nm" list="catlist" data-f="n" value="${esc(it.n)}" aria-label="Barang"></td>
-      <td><input class="num" inputmode="decimal" data-f="qj" value="${fmt(it.qj)}" aria-label="Qty"></td>
+      <td><input class="num" inputmode="decimal" data-f="qj" value="${fmt(it.qj)}" aria-label="Qty jual"></td>
       <td><input class="num" inputmode="numeric" data-f="hj" value="${fmt(it.hj)}" aria-label="Harga jual"></td>
-      <td><input class="num ${it.hb == null ? 'miss' : ''}" inputmode="numeric" data-f="hb" value="${fmt(it.hb)}" aria-label="Harga beli" placeholder="isi"></td>
       <td class="n" data-o="j">${rp((+it.qj || 0) * (+it.hj || 0))}</td>
+      <td><input class="num" inputmode="decimal" data-f="qb" value="${fmt(it.qb == null ? it.qj : it.qb)}" aria-label="Qty beli"></td>
+      <td><input class="num ${it.hb == null ? 'miss' : ''}" inputmode="numeric" data-f="hb" value="${fmt(it.hb)}" aria-label="Harga beli" placeholder="isi"></td>
+      <td class="n" data-o="b">${rp((+qbOf(it) || 0) * (+it.hb || 0))}</td>
       <td><button class="btn ghost sm" data-a="wdel" aria-label="Hapus baris">✕</button></td></tr>`).join('')}
     </tbody></table></div>${datalist()}
     <div class="row" style="margin-top:10px"><button class="btn sm" data-a="wadd">+ Tambah barang</button><button class="btn ghost sm" data-a="w1">Kembali ke porsi</button></div>
@@ -644,7 +646,7 @@ function wizMake() {
   const old = dayDoc(W.date);
   let inv = old && old.inv;
   if (!inv) { const n = nextInv(); inv = invFormat(n, W.date, set); save('settings', Object.assign({}, S.docs.settings || {}, { next: n + (+set.step || 2) })); }
-  const doc = { date: W.date, menu: W.menu, sekolah: (W.sekolah || []).map((s, i) => [s[0], s[1], s[2], !W.on || W.on[i] ? 1 : 0]), besar: +W.besar || 0, kecil: +W.kecil || 0, inv, items: items.map(i => ({ id: i.id, n: i.n, mn: i.mn || '', mq: i.mq ?? null, ms: i.ms || '', qj: i.qj ?? null, qt: null, hj: i.hj ?? null, qb: null, hb: i.hb ?? null })), dibuat: new Date().toISOString() };
+  const doc = { date: W.date, menu: W.menu, sekolah: (W.sekolah || []).map((s, i) => [s[0], s[1], s[2], !W.on || W.on[i] ? 1 : 0]), besar: +W.besar || 0, kecil: +W.kecil || 0, inv, items: items.map(i => ({ id: i.id, n: i.n, mn: i.mn || '', mq: i.mq ?? null, ms: i.ms || '', qj: i.qj ?? null, qt: null, hj: i.hj ?? null, qb: i.qb ?? null, hb: i.hb ?? null })), dibuat: new Date().toISOString() };
   save('day-' + W.date, doc);
   S.wiz = null; const tm = totals(doc, set);
   toast(tm.margin < set.minMargin ? 'PERHATIAN: margin ' + rp(tm.margin) + ' di bawah minimal ' + rp(set.minMargin) : 'PO dan tagihan dibuat' + (added ? `. ${added} barang baru masuk list barang` : '')); go('po', W.date);
@@ -695,7 +697,7 @@ function poRow(it) {
   <td><input class="num" inputmode="decimal" data-f="qt" value="${it.qt ? fmt(it.qt) : ''}" placeholder="0" aria-label="Tambahan dikirim"></td>
   <td><input class="num" inputmode="numeric" data-f="hj" value="${fmt(it.hj)}" aria-label="Harga jual"></td>
   <td class="n" data-o="j">${rp(j)}</td>
-  <td><input class="num" inputmode="decimal" data-f="qb" value="${it.qb == null ? '' : fmt(it.qb)}" placeholder="${fmt(qjt(it))}" aria-label="Qty beli"></td>
+  <td><input class="num" inputmode="decimal" data-f="qb" value="${fmt(it.qb == null ? qjt(it) : it.qb)}" aria-label="Qty beli"></td>
   <td><input class="num ${it.hb == null ? 'miss' : ''}" inputmode="numeric" data-f="hb" value="${fmt(it.hb)}" placeholder="isi" aria-label="Harga beli"></td>
   <td class="n" data-o="b">${rp(b)}</td><td class="n ${j - b < 0 ? 'neg' : ''}" data-o="s">${rp(j - b)}</td>
   <td><button class="btn ghost sm" data-a="pdel" aria-label="Hapus baris">✕</button></td></tr>`;
@@ -851,18 +853,22 @@ $('#app').addEventListener('input', e => {
   const f = t.dataset.f, tr = t.closest('tr'); if (!f || !tr) return;
   if (S.tab === 'menu' && S.wiz) {
     const it = S.wiz.items.find(i => i.id === tr.dataset.r); if (!it) return;
+    if (f === 'qj' && it.qb == null && it.qj != null) it.qb = it.qj; // qty beli tidak ikut berubah
     if (f === 'n') it.n = t.value; else it[f] = pnum(t.value);
     if (f === 'hb') t.classList.toggle('miss', it.hb == null);
     tr.querySelector('[data-o=j]').textContent = rp((+it.qj || 0) * (+it.hj || 0));
+    tr.querySelector('[data-o=b]').textContent = rp((+qbOf(it) || 0) * (+it.hb || 0));
+    if (f === 'qj' && it.qb == null) tr.querySelector('[data-f=qb]').value = fmt(it.qj); // baris baru: isi awal
     $('#wbar').innerHTML = wizBar(); clearTimeout(S.wt); S.wt = setTimeout(() => { const x = $('#wiss'); if (x) x.innerHTML = wizIss(); }, 400);
   } else if (S.tab === 'po') {
     const d = clone(pickDay()); const it = d.items.find(i => i.id === tr.dataset.r); if (!it) return;
+    if ((f === 'qj' || f === 'qt') && it.qb == null && qjt(it)) it.qb = qjt(it); // qty beli tidak ikut berubah
     if (f === 'n') it.n = t.value; else it[f] = pnum(t.value);
     save('day-' + d.date, d);
     const qb = qbOf(it), j = qjt(it) * (+it.hj || 0), b = (+qb || 0) * (+it.hb || 0);
     tr.querySelector('[data-o=j]').textContent = rp(j); tr.querySelector('[data-o=b]').textContent = rp(b);
     const s = tr.querySelector('[data-o=s]'); s.textContent = rp(j - b); s.classList.toggle('neg', j - b < 0);
-    if (f === 'qj' || f === 'qt') tr.querySelector('[data-f=qb]').placeholder = fmt(qjt(it));
+    if ((f === 'qj' || f === 'qt') && it.qb == null) tr.querySelector('[data-f=qb]').value = fmt(qjt(it));
     if (f === 'hb') t.classList.toggle('miss', it.hb == null);
     $('#pokpi').innerHTML = poKpi(totals(d, settings()));
     clearTimeout(S.pt); S.pt = setTimeout(() => { const x = $('#poiss'); if (x) x.innerHTML = poIss(d); }, 400);
