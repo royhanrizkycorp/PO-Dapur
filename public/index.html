@@ -538,7 +538,29 @@ const dayDoc = date => S.docs['day-' + date];
 
 let col = null; const pend = {}, busy = {}, timers = {};
 function persistLocal() { try { localStorage.setItem(LS, JSON.stringify(S.docs)); } catch (e) {} }
-function save(id, data) { if (data === undefined) delete S.docs[id]; else S.docs[id] = data; persistLocal(); queue(id); }
+function save(id, data) { if (data === undefined) delete S.docs[id]; else S.docs[id] = data; persistLocal(); queue(id); if (id === 'catalog') { clearTimeout(S.fbT); S.fbT = setTimeout(() => fillBlankPrices(), 300); } }
+/* harga yang masih kosong di PO diisi dari list barang (hanya yang kosong; harga yang sudah terisi tidak diubah) */
+function fillBlankPrices(quiet) {
+  const cat = catalog(), find = n => cat.find(c => norm(c.n) === norm(n)); let n = 0;
+  for (const d0 of days()) {
+    let ch = false; const d = clone(d0);
+    for (const it of d.items || []) {
+      if (it.hj != null && it.hb != null) continue;
+      const c = find(it.n || '');
+      if (c && it.hb == null && c.hb != null) { it.hb = c.hb; ch = true; n++; }
+      if (c && it.hj == null && c.hj != null) { it.hj = c.hj; ch = true; n++; }
+      if (floorHj(it)) { ch = true; n++; }
+    }
+    if (ch) save('day-' + d.date, d);
+  }
+  if (n) { if (!quiet) toast(n + ' harga kosong di PO dilengkapi'); if (S.tab === 'po' || S.tab === 'tagihan' || S.tab === 'rekap') render(); }
+  return n;
+}
+/* harga yang diisi di PO ikut disimpan ke list barang kalau di list masih kosong */
+function learnPrice(it, f) {
+  const cat = clone(catalog()), c = cat.find(x => norm(x.n) === norm(it.n || '')); if (!c || c[f] != null || it[f] == null) return;
+  c[f] = it[f]; if (f === 'hb') c.hbTgl = today(); floorHj(c); S.docs.catalog = { items: cat }; persistLocal(); queue('catalog');
+}
 function queue(id) {
   if (!col) return; pend[id] = true; clearTimeout(timers[id]);
   timers[id] = setTimeout(() => flush(id), 700);
@@ -573,7 +595,7 @@ async function connect() {
           if (first && localBefore[k]) { queue(k); continue; } // data lama dari perangkat ini ikut diunggah
           delete S.docs[k];
         }
-        if (first) { first = false; clearTimeout(t); S.ready = true; setSync('Tersimpan di server, sama di HP dan laptop'); setTimeout(() => fixCatHj(), 0); }
+        if (first) { first = false; clearTimeout(t); S.ready = true; setSync('Tersimpan di server, sama di HP dan laptop'); setTimeout(() => { fixCatHj(); fillBlankPrices(); }, 0); }
       }
       persistLocal(); soft();
     }, () => { clearTimeout(t); S.ready = true; col = null; setSync('Tersimpan di perangkat ini'); render(); });
@@ -1171,6 +1193,7 @@ $('#app').addEventListener('input', e => {
     if ((f === 'qj' || f === 'qt') && it.qb == null && qjt(it)) it.qb = qjt(it); // qty beli tidak ikut berubah
     if (f === 'n') it.n = t.value; else it[f] = pnum(t.value);
     save('day-' + d.date, d);
+    if (f === 'hj' || f === 'hb') { clearTimeout(S.lpT); S.lpT = setTimeout(() => learnPrice(it, f), 800); }
     const qb = qbOf(it), j = qjt(it) * (+it.hj || 0), b = (+qb || 0) * (+it.hb || 0);
     tr.querySelector('[data-o=j]').textContent = rp(j); tr.querySelector('[data-o=b]').textContent = rp(b);
     const s = tr.querySelector('[data-o=s]'); s.textContent = rp(j - b); s.classList.toggle('neg', j - b < 0);
@@ -1221,29 +1244,35 @@ function editCat(t) {
   clearTimeout(catT); catT = setTimeout(() => { save('catalog', { items: catBuf }); catBuf = null; }, 600);
 }
 /* harga jual tidak boleh di bawah harga beli */
-function floorHj(o) { if (o && o.hb != null && +o.hb > 0 && (o.hj == null || +o.hj < +o.hb)) { o.hj = +o.hb; return true; } return false; }
+function floorHj(o) {
+  if (!o) return false; let ch = false;
+  if (o.hb == null && o.hj != null && +o.hj > 0) { o.hb = +o.hj; ch = true; } // harga beli kosong: samakan dengan harga jual
+  if (o.hb != null && +o.hb > 0 && (o.hj == null || +o.hj < +o.hb)) { o.hj = +o.hb; ch = true; } // harga jual kosong/lebih rendah: samakan dengan harga beli
+  return ch;
+}
 function fixCatHj(quiet) {
   const cat = clone(catalog()); let n = 0;
   for (const c of cat) if (floorHj(c)) n++;
-  if (n) { save('catalog', { items: cat }); if (!quiet) toast(n + ' harga jual di list barang disamakan dengan harga beli'); }
+  if (n) { save('catalog', { items: cat }); if (!quiet) toast(n + ' harga di list barang dilengkapi (harga jual dan beli disamakan)'); }
   return n;
 }
 function enforceCat(t) {
   const tr = t.closest('tr'); const cat = catBuf || clone(catalog());
   const c = cat.find(x => x.id === tr.dataset.c); if (!c || !floorHj(c)) return;
   const hj = tr.querySelector('[data-g=hj]'); if (hj) { hj.value = fmt(c.hj); hj.classList.remove('miss'); }
+  const hb = tr.querySelector('[data-g=hb]'); if (hb) { hb.value = fmt(c.hb); hb.classList.remove('miss'); }
   tr.querySelector('[data-o=u]').textContent = rp(c.hj - c.hb);
   clearTimeout(catT); save('catalog', { items: cat }); catBuf = null;
-  toast('Harga jual ' + c.n + ' disamakan dengan harga beli ' + rp(c.hb));
+  toast('Harga ' + c.n + ' disamakan: jual ' + rp(c.hj) + ', beli ' + rp(c.hb));
 }
 function enforceRow(t) {
   const tr = t.closest('tr'); if (!tr) return;
   if (S.tab === 'menu' && S.wiz) {
     const it = S.wiz.items.find(i => i.id === tr.dataset.r); if (!it || !floorHj(it)) return;
-    toast('Harga jual ' + (it.n || '') + ' disamakan dengan harga beli ' + rp(it.hb)); soft();
+    toast('Harga ' + (it.n || '') + ' disamakan: jual ' + rp(it.hj) + ', beli ' + rp(it.hb)); soft();
   } else if (S.tab === 'po') {
     const d = clone(pickDay()); const it = d && d.items.find(i => i.id === tr.dataset.r); if (!it || !floorHj(it)) return;
-    save('day-' + d.date, d); toast('Harga jual ' + (it.n || '') + ' disamakan dengan harga beli ' + rp(it.hb)); soft();
+    save('day-' + d.date, d); toast('Harga ' + (it.n || '') + ' disamakan: jual ' + rp(it.hj) + ', beli ' + rp(it.hb)); soft();
   }
 }
 function saveSet(t) {
